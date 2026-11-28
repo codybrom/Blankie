@@ -42,17 +42,22 @@ class AudioManager {
     let isPlaying: Bool
   }
 
-  // A connected CarPlay scene or a car-audio output owns volume control.
+  // CarPlay counts as connected with a CarPlay scene or a car-audio output.
   // Route detection also works in builds without the CarPlay scene entitlement.
   @ObservationIgnored private var carPlaySceneConnected = false
+  @ObservationIgnored private var carPlaySceneIsHomeView = false
   @ObservationIgnored private var carAudioRouteActive = false
   private(set) var isCarPlayConnected: Bool = false
+  /// The car's own volume replaces the app's sliders. HomeView plays over AirPlay,
+  /// where the iPhone's volume still applies, so the sliders stay.
+  private(set) var carOwnsVolume: Bool = false
 
-  /// Called by `CarPlayAudioBridge` when CarPlay connects or disconnects. A
-  /// playing audio session is reconfigured for the new routing policy.
+  /// Called by `CarPlayAudioBridge` when CarPlay or HomeView connects or disconnects.
+  /// A playing audio session is reconfigured for the new routing policy.
   @MainActor
-  func setCarPlayConnected(_ connected: Bool) {
+  func setCarPlayConnected(_ connected: Bool, isHomeView: Bool = false) {
     carPlaySceneConnected = connected
+    carPlaySceneIsHomeView = connected && isHomeView
     updateCarAudioConnection()
   }
 
@@ -64,6 +69,8 @@ class AudioManager {
 
   @MainActor
   private func updateCarAudioConnection(reconfigureSession: Bool = true) {
+    let ownsVolume = carAudioRouteActive || (carPlaySceneConnected && !carPlaySceneIsHomeView)
+    if carOwnsVolume != ownsVolume { carOwnsVolume = ownsVolume }
     let connected = carPlaySceneConnected || carAudioRouteActive
     guard isCarPlayConnected != connected else { return }
     Logger.audio.debug("AudioManager: CarPlay connection changed to: \(connected)")

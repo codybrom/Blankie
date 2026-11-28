@@ -74,9 +74,11 @@ extension AudioEngineManager {
     resetLimiterConnection()
     connectLimiterChainIfNeeded()
 
+    var resumed: Set<ObjectIdentifier> = []
     if wasPlaying, ensureRunning() {
       for (key, player) in registered {
-        guard let frame = resumeFrames[key] else { continue }
+        guard let frame = resumeFrames[key], !unconnected.contains(key) else { continue }
+        resumed.insert(key)
         player.play(fromFrame: frame)
         // A mid-fade-in player keeps its partial fadeLevel across the rebuild,
         // so snap it to full before updateVolume() reads it.
@@ -88,9 +90,9 @@ extension AudioEngineManager {
       }
     }
 
-    // Restore position for players we didn't resume (paused, or app globally
-    // paused) so a later play continues where they left off.
-    for (key, player) in registered where resumeFrames[key] == nil {
+    // Restore position for players we didn't resume (paused, app globally paused,
+    // or not reconnected) so a later play continues where they left off.
+    for (key, player) in registered where !resumed.contains(key) {
       if let frame = frozenFrames[key] {
         player.seek(toFrame: frame)
       }

@@ -96,8 +96,8 @@ import SwiftUI
           .accessibilityLabel(Text("Next"))
         }
 
-        // CarPlay owns the volume while connected, like Now Playing.
-        if !audioManager.isCarPlayConnected {
+        // A car owns the volume while connected, like Now Playing.
+        if !audioManager.carOwnsVolume {
           bareVolume
             .frame(minWidth: 80, maxWidth: 260)
             .padding(.horizontal, 8)

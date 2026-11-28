@@ -22,7 +22,10 @@
   final class MediaSessionNowPlaying: NowPlayingPublishing {
     let model = NowPlayingSessionModel()
     private var session: MediaSession<NowPlayingSessionModel>?
-    private var primaryRequest: Task<Void, Never>?
+    private(set) var primaryRequest: Task<Void, Never>?
+    /// Asks the system to make a session the app's Now Playing card. Tests swap it out.
+    private let requestPrimary:
+      @MainActor (MediaSession<NowPlayingSessionModel>) async throws -> Void
     /// The publish waiting out the debounce. The newest call replaces it.
     private var pendingPublish: PendingPublish?
     private var publishDebounce: Task<Void, Never>?
@@ -31,6 +34,11 @@
     private var lockScreenBgObservation: Task<Void, Never>?
     private var continuousObservation: Task<Void, Never>?
     private var loopProgressTimer: Timer?
+    /// The creator behind the last publish, so a timer starting or ending can
+    /// recompute the album line without a full publish.
+    private var lastCreatorName: String?
+    /// Set from an interruption's start until it ends or playback resumes.
+    private var isInterrupted = false
     private var lastLoopElapsed: TimeInterval?
     private var lastLoopDuration: TimeInterval?
     /// Last preset and single sound the artwork was built for. The system caches
@@ -51,17 +59,25 @@
       private var powerStateObservation: Task<Void, Never>?
     #endif
 
-    init() {
+    init(
+      requestPrimary:
+        @escaping @MainActor (MediaSession<NowPlayingSessionModel>) async throws -> Void = {
+          try await $0.requestToBecomeApplicationPrimary()
+        }
+    ) {
+      self.requestPrimary = requestPrimary
       // Re-anchor the scrubber when a sleep timer starts, ends or is extended.
       // Tracking only these properties keeps the 1 Hz remainingTime tick out.
       timerActiveObservation = Task { [weak self] in
         for await _ in Observations({ TimerManager.shared.isTimerActive }) {
           self?.refreshTiming()
+          self?.refreshAlbum()
         }
       }
       timerDurationObservation = Task { [weak self] in
         for await _ in Observations({ TimerManager.shared.selectedDuration }) {
           self?.refreshTiming()
+          self?.refreshAlbum()
         }
       }
 
@@ -175,7 +191,9 @@
       model.subtitle = displayInfo.artist.isEmpty ? nil : displayInfo.artist
       model.contentID = NowPlayingSessionMapping.contentID(
         singleFileName: singleFileName, isQuickMix: isQuickMix, presetID: resolvedPreset?.id)
-      model.playback = NowPlayingSessionMapping.playback(isPlaying: isPlaying)
+      applyPlayback(isPlaying: isPlaying)
+      lastCreatorName = resolvedCreatorName
+      refreshAlbum()
       model.entityIdentifiers = entityIdentifiers(for: resolvedPreset)
       refreshTiming()
       refreshArtwork(preset: resolvedPreset, fallbackArtworkId: pending.artworkId)
@@ -221,9 +239,45 @@
     }
 
     func updatePlaybackState(isPlaying: Bool) {
-      model.playback = NowPlayingSessionMapping.playback(isPlaying: isPlaying)
+      applyPlayback(isPlaying: isPlaying)
       refreshTiming()
       publishSessionIfPlaying()
+    }
+
+    /// An interruption pauses with its own state, so the system can tell it from a
+    /// pause the user chose.
+    func setInterrupted(_ interrupted: Bool) {
+      isInterrupted = interrupted
+      if interrupted {
+        model.playback = .interrupted
+      } else if model.playback == .interrupted {
+        applyPlayback(isPlaying: AudioManager.shared.isGloballyPlaying)
+      }
+    }
+
+    /// A pause published during an interruption stays interrupted (the pause's own
+    /// debounced publish lands after `setInterrupted`). Playing again ends it.
+    private func applyPlayback(isPlaying: Bool) {
+      let wasPlaying = model.playback == .playing
+      if isPlaying { isInterrupted = false }
+      model.playback =
+        isInterrupted ? .interrupted : NowPlayingSessionMapping.playback(isPlaying: isPlaying)
+      if isPlaying, !wasPlaying { reclaimPrimary() }
+    }
+
+    /// Resuming reclaims the Now Playing card if another app took it while paused. A
+    /// session that doesn't exist yet asks for itself when it's created.
+    private func reclaimPrimary() {
+      guard let session, primaryRequest == nil else { return }
+      primaryRequest = Task { @MainActor [weak self] in
+        try? await self?.requestPrimary(session)
+        self?.primaryRequest = nil
+      }
+    }
+
+    private func refreshAlbum() {
+      let album = NowPlayingDisplay.albumLine(creatorName: lastCreatorName)
+      if model.album != album { model.album = album }
     }
 
     func updateProgress(currentTime: TimeInterval, duration: TimeInterval) {
@@ -240,6 +294,8 @@
       session = nil
       model.title = ""
       model.subtitle = nil
+      model.album = nil
+      lastCreatorName = nil
       model.contentID = "default"
       model.playback = .paused
       model.timer = nil
@@ -347,8 +403,9 @@
       let session = MediaSession(model)
       self.session = session
       primaryRequest = Task { @MainActor [weak self] in
+        defer { self?.primaryRequest = nil }
         do {
-          try await session.requestToBecomeApplicationPrimary()
+          try await self?.requestPrimary(session)
           Logger.nowPlaying.debug("MediaSessionNowPlaying: session is application primary")
         } catch {
           // Drop it so the next playing publish retries (a session that never became

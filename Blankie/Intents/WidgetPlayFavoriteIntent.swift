@@ -46,35 +46,43 @@ struct WidgetPlayFavoriteIntent: AppIntent, AudioPlaybackIntent {
       audio.setGlobalPlaybackState(false)
       return .result()
     }
-    if favoriteToken == audio.currentFavoriteToken {
+    try await PlayableItemPlayer.play(token: favoriteToken)
+    return .result()
+  }
+}
+
+/// Plays whatever a `starredItems` token names: resumes it if it's already the
+/// current item, otherwise starts it. Shared by the widget and Siri's audio intents.
+@MainActor
+enum PlayableItemPlayer {
+  static func play(token: String) async throws {
+    await AppSetup.ensureManagersReadyForIntents()
+    let audio = AudioManager.shared
+    if token == audio.currentFavoriteToken {
       audio.setGlobalPlaybackState(true)
-      return .result()
+      return
     }
 
-    // Resolve the token first so a stale tile throws without touching what's
+    // Resolve the token first so a stale item throws without touching what's
     // playing. `playPreset` leaves single sound and Quick Mix itself.
-    switch PlayableItem(token: favoriteToken) {
+    switch PlayableItem(token: token) {
     case .allSounds:
       if let defaultPreset = PresetManager.shared.presets.first(where: { $0.isDefault }) {
         try PresetManager.shared.playPreset(defaultPreset)
       }
-      return .result()
     case .quickMix:
       // Entering Quick Mix or single sound leaves the other mode itself.
       audio.enterQuickMix()
-      return .result()
     case .single(let fileName):
       guard let singleSound = audio.sound(fileName: fileName) else {
         throw BlankieIntentError.soundNotFound
       }
       audio.enterSingleSound(for: singleSound)
-      return .result()
     case .preset(let id):
       guard let preset = PresetManager.shared.presets.first(where: { $0.id == id }) else {
         throw BlankieIntentError.presetNotFound
       }
       try PresetManager.shared.playPreset(preset)
-      return .result()
     case nil:
       throw BlankieIntentError.presetNotFound
     }

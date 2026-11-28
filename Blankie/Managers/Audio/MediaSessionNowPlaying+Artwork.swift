@@ -25,12 +25,28 @@
 
     /// What the card points at in Siri and Shortcuts. Quick Mix is not a preset
     /// and has no entity of its own, so it points at nothing.
+    /// The playing item as each of its App Intents entities: the Shortcuts one, and the
+    /// audio-schema one Siri's "favorite this" looks for.
     func entityIdentifiers(for preset: Preset?) -> [EntityIdentifier] {
       if let singleSound = AudioManager.shared.singleSound {
-        return [EntityIdentifier(for: SoundEntity.self, identifier: singleSound.fileName)]
+        var identifiers = [
+          EntityIdentifier(for: SoundEntity.self, identifier: singleSound.fileName)
+        ]
+        #if canImport(MediaIntents)
+          identifiers.append(
+            EntityIdentifier(for: AmbientSoundEntity.self, identifier: singleSound.fileName))
+        #endif
+        return identifiers
       }
       guard !AudioManager.shared.isQuickMix, let preset else { return [] }
-      return [EntityIdentifier(for: PresetEntity.self, identifier: preset.id)]
+      var identifiers = [EntityIdentifier(for: PresetEntity.self, identifier: preset.id)]
+      #if canImport(MediaIntents)
+        identifiers.append(
+          EntityIdentifier(
+            for: MixPlaylistEntity.self,
+            identifier: preset.isDefault ? GlobalSettings.allSoundsToken : preset.id.uuidString))
+      #endif
+      return identifiers
     }
 
     // MARK: - Artwork

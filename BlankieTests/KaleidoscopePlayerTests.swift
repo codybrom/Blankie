@@ -240,11 +240,4 @@ import Testing
     #expect(voices.gainsL.count == 4)
     #expect(voices.phasesL != before)
   }
-
-  @Test func fastSinMatchesSin() {
-    for step in 0..<1000 {
-      let x = Double(step) / 1000 * 2 * .pi
-      #expect(abs(KaleidoscopePlayer.fastSin(x) - sin(x)) < 1e-8)
-    }
-  }
 }

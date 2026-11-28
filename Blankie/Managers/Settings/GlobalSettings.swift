@@ -284,43 +284,23 @@ extension GlobalSettings {
 
 #if os(iOS) || os(visionOS)
   extension GlobalSettings {
+    /// Applies Mix with Other Audio through `AudioSessionManager`, which keeps a car
+    /// session exclusive whatever the setting.
     func updateAudioSession() {
-      do {
-        let wasPlaying = AudioManager.shared.isGloballyPlaying
-
-        if mixWithOthers {
-          // Mixing with other apps. Blankie applies its own volume.
-          let options: AVAudioSession.CategoryOptions = [.mixWithOthers]
-          Logger.settings.debug("GlobalSettings: Setting Mix mode with manual volume control")
-
-          try AVAudioSession.sharedInstance().setCategory(
-            .playback,
-            mode: .default,
-            options: options
-          )
-        } else {
-          try AVAudioSession.sharedInstance().setCategory(
-            .playback,
-            mode: .default,
-            options: []  // No options means exclusive playback
-          )
-        }
-
-        // Reactivate while playing so the new category takes effect.
-        if wasPlaying {
-          try AVAudioSession.sharedInstance().setActive(true)
-
-          // No playSelected() here, so players keep their current positions.
-          AudioManager.shared.updateNowPlayingState()
-        }
-
-        Logger.settings.debug(
-          "GlobalSettings: Updated audio session with mixWithOthers: \(self.mixWithOthers), volumeWithOtherAudio: \(self.volumeWithOtherAudio), activated: \(wasPlaying)"
-        )
-      } catch {
-        Logger.settings.error(
-          "GlobalSettings: Failed to update audio session: \(error, privacy: .public)")
+      let audio = AudioManager.shared
+      if audio.isGloballyPlaying {
+        // Reactivates so the new category takes effect. No playSelected() here, so
+        // players keep their positions.
+        AudioSessionManager.shared.setupForPlayback(
+          mixWithOthers: mixWithOthers, isCarPlayConnected: audio.isCarPlayConnected)
+        audio.updateNowPlayingState()
+      } else {
+        AudioSessionManager.shared.reapplyConfiguration(
+          mixWithOthers: mixWithOthers, isCarPlayConnected: audio.isCarPlayConnected)
       }
+      Logger.settings.debug(
+        "GlobalSettings: Updated audio session with mixWithOthers: \(self.mixWithOthers), volumeWithOtherAudio: \(self.volumeWithOtherAudio)"
+      )
     }
   }
 #endif

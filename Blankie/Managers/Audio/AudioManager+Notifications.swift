@@ -137,17 +137,63 @@ extension AudioManager {
     }
 
     private func setupAudioInterruptionObserver() {
-      NotificationCenter.default.addObserver(
-        forName: AVAudioSession.interruptionNotification,
-        object: nil,
-        queue: .main
-      ) { [weak self] notification in
-        // Delivered on the main queue. The notification never leaves it.
-        nonisolated(unsafe) let note = notification
-        MainActor.assumeIsolated { self?.handleAudioInterruption(note) }
+      // iOS 27 replaces the interruption notification with deactivation and
+      // resumption notices. Both feed the same began/ended handlers.
+      if #available(iOS 27.0, visionOS 27.0, *) {
+        NotificationCenter.default.addObserver(
+          forName: AVAudioSession.didBecomeInactiveNotification,
+          object: nil,
+          queue: .main
+        ) { [weak self] notification in
+          // Delivered on the main queue. The notification never leaves it.
+          nonisolated(unsafe) let note = notification
+          MainActor.assumeIsolated { self?.handleSessionDeactivation(note) }
+        }
+        NotificationCenter.default.addObserver(
+          forName: AVAudioSession.resumptionRecommendationNotification,
+          object: nil,
+          queue: .main
+        ) { [weak self] notification in
+          nonisolated(unsafe) let note = notification
+          MainActor.assumeIsolated { self?.handleResumptionRecommendation(note) }
+        }
+      } else {
+        NotificationCenter.default.addObserver(
+          forName: AVAudioSession.interruptionNotification,
+          object: nil,
+          queue: .main
+        ) { [weak self] notification in
+          nonisolated(unsafe) let note = notification
+          MainActor.assumeIsolated { self?.handleAudioInterruption(note) }
+        }
       }
     }
 
+    /// iOS 27: the system deactivating the session is an interruption. Blankie's own
+    /// deactivation isn't.
+    @available(iOS 27.0, visionOS 27.0, *)
+    private func handleSessionDeactivation(_ notification: Notification) {
+      guard
+        let context = notification.userInfo?[AVAudioSession.deactivationContextKey]
+          as? AVAudioSession.DeactivationContext,
+        context.source == .system
+      else { return }
+      let reason = context.interruptionContext.map { "\($0.reason.rawValue)" } ?? "none"
+      Logger.audio.debug("AudioManager: Session deactivated by the system (reason: \(reason))")
+      handleInterruptionBegan()
+    }
+
+    /// iOS 27: the system's word on resuming after an interruption.
+    @available(iOS 27.0, visionOS 27.0, *)
+    private func handleResumptionRecommendation(_ notification: Notification) {
+      guard
+        let context = notification.userInfo?[AVAudioSession.resumptionContextKey]
+          as? AVAudioSession.ResumptionContext
+      else { return }
+      handleInterruptionEnded(shouldResume: context.recommendation == .shouldResume)
+    }
+
+    /// iOS 26's interruption notification.
     func handleAudioInterruption(_ notification: Notification) {
       guard let userInfo = notification.userInfo,
         let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
@@ -158,15 +204,21 @@ extension AudioManager {
 
       switch type {
       case .began:
+        if let reasonValue = userInfo[AVAudioSessionInterruptionReasonKey] as? UInt {
+          Logger.audio.debug("AudioManager: Interruption reason \(reasonValue)")
+        }
         handleInterruptionBegan()
       case .ended:
-        handleInterruptionEnded(userInfo: userInfo)
+        let options = (userInfo[AVAudioSessionInterruptionOptionKey] as? UInt).map {
+          AVAudioSession.InterruptionOptions(rawValue: $0)
+        }
+        handleInterruptionEnded(shouldResume: options.map { $0.contains(.shouldResume) })
       @unknown default:
         break
       }
     }
 
-    private func handleInterruptionBegan() {
+    func handleInterruptionBegan() {
       Logger.audio.debug("AudioManager: Audio interruption began - pausing playback")
       // The session stays active while paused, so .shouldResume can arrive when
       // nothing was playing. Record the real state.
@@ -176,24 +228,24 @@ extension AudioManager {
       setGlobalPlaybackState(false, pauseFadeDuration: 0)
       // Set after the pause, which clears it.
       wasPlayingWhenInterrupted = shouldResume
+      nowPlayingManager.setInterrupted(true)
     }
 
-    private func handleInterruptionEnded(userInfo: [AnyHashable: Any]) {
+    /// `shouldResume` is nil when the end carried no recommendation.
+    func handleInterruptionEnded(shouldResume: Bool?) {
       let wasPlaying = wasPlayingWhenInterrupted
       // Consume on every end, including missing options or a refusal to resume.
       wasPlayingWhenInterrupted = false
-      if let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt {
-        let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
-        // .shouldResume is only a hint, so resume only if audio was playing.
-        if options.contains(.shouldResume), wasPlaying {
-          Logger.audio.debug(
-            "AudioManager: Audio interruption ended with shouldResume flag - resuming playback")
-          setGlobalPlaybackState(true)
-        } else {
-          Logger.audio.debug(
-            "AudioManager: Audio interruption ended; not resuming (shouldResume: \(options.contains(.shouldResume)), wasPlaying: \(wasPlaying))"
-          )
-        }
+      nowPlayingManager.setInterrupted(false)
+      guard let shouldResume else { return }
+      // The recommendation is only a hint, so resume only if audio was playing.
+      if shouldResume, wasPlaying {
+        Logger.audio.debug("AudioManager: Audio interruption ended - resuming playback")
+        setGlobalPlaybackState(true)
+      } else {
+        Logger.audio.debug(
+          "AudioManager: Audio interruption ended; not resuming (shouldResume: \(shouldResume), wasPlaying: \(wasPlaying))"
+        )
       }
     }
 

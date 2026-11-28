@@ -71,11 +71,13 @@ extension AudioManager {
 
     for sound in validInitialSounds {
       sound.isSelected = true
-      sound.play()
     }
 
-    let hasActiveSounds = sounds.contains { $0.isSelected && $0.isPlaying }
-    setGlobalPlaybackState(hasActiveSounds)
+    // Starting through the global state activates the audio session before any sound
+    // plays. Played first, sounds can't start the engine when nothing else is playing
+    // (as when a car or HomeView starts Quick Mix with the app in the background).
+    setGlobalPlaybackState(!validInitialSounds.isEmpty)
+    let hasActiveSounds = isGloballyPlaying
 
     nowPlayingManager.updateInfo(
       presetName: "Quick Mix",
@@ -171,19 +173,21 @@ extension AudioManager {
     guard isQuickMix else { return }
 
     if sound.isSelected {
+      // Turning a sound off never starts playback. The last one off pauses.
       sound.isSelected = false
       sound.pause()
+      setGlobalPlaybackState(isGloballyPlaying && sounds.contains { $0.isSelected })
     } else {
+      // Turning a sound on resumes a paused mix. The global state activates the audio
+      // session before anything plays.
       sound.isSelected = true
-      sound.play()
+      if isGloballyPlaying { sound.play() }
+      setGlobalPlaybackState(true)
     }
-
-    let hasActiveSounds = sounds.contains { $0.isSelected && $0.isPlaying }
-    setGlobalPlaybackState(hasActiveSounds)
 
     nowPlayingManager.updateInfo(
       presetName: "Quick Mix",
-      isPlaying: hasActiveSounds
+      isPlaying: isGloballyPlaying
     )
   }
 }

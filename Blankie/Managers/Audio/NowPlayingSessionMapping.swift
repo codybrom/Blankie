@@ -14,10 +14,11 @@ enum NowPlayingSessionMapping {
 
   // MARK: - Value types
 
-  /// Whether the session reads as playing or paused.
+  /// Whether the session reads as playing, paused, or paused by an interruption.
   nonisolated enum SessionPlayback: Equatable {
     case playing
     case paused
+    case interrupted
   }
 
   /// How long the session's content runs: ambient mixes never end, a sleep timer does.

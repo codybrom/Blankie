@@ -22,6 +22,8 @@ Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, w
 - **Highlights** - Each update's highlights now live in **Settings → Highlights**, and a dot on the Settings button points you there when there's something you haven't read. If Blankie is set to another language, the notes are translated on your device. You can also open the page from a `blankie://highlights` link.
 - **Translate the software license** - When Blankie runs in another language, **About → Software License** has a **Translate** button that shows Apple's translation next to the English text.
 - **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie.
+- **Favorite from the Lock Screen (iOS 27)** - Now Playing on the Lock Screen has a **Favorite** button for the preset or sound that's playing.
+- **Ask Siri for a sound (iOS 27)** - Siri can find and play Blankie's sounds, Kaleidoscopes and presets when you ask for them by name, and can add what's playing to your favorites.
 
 ### Changed
 
@@ -31,6 +33,9 @@ Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, w
 - **One name for the French sleep timer** - In French, the sleep timer is now called "minuterie" everywhere, the same word Apple Books uses.
 - **First-run setup in every language** - The welcome screens now appear in every language Blankie supports, with less to read on each one.
 - **New license** - Blankie's source code is now open source under the GPL (version 3 or later).
+- **Better on Apple HomeView** - Quick Mix works on HomeView now, and its tiles light up while their sounds play. **Home** shows your favorites as big artwork tiles and has buttons for the **Sleep Timer** and for changing the volume of each sound in a preset, where you can also star the preset. Blankie keeps playing when you leave it on HomeView, and lists and artwork are sized for its screen.
+- **Favorites up front in CarPlay** - **Home** in CarPlay shows your favorite presets and sounds as artwork tiles, with a waveform on the one that's playing. **Presets** and **Sounds** now have a heading for each letter.
+- **Lighter Kaleidoscopes** - Kaleidoscopes now take about a third of the processing they did before.
 
 ### Fixed
 
@@ -39,6 +44,7 @@ Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, w
 - Importing a custom sound that runs for hours no longer crashes Blankie on iPhone and iPad, and long imports finish much faster, with a progress bar and a Cancel button. Large MP3 and AAC files now keep their original audio instead of being converted again.
 - Previewing a sound in its editor while it's playing on its own page plays it again, instead of showing Stop with nothing to hear. The sound also stays highlighted in the sidebar while the preview plays.
 - In Italian, Cancel buttons say "Annulla" instead of "Elimina", which means Delete.
+- On iOS 27, a running sleep timer shows on the Lock Screen and in CarPlay's Now Playing again (for example, "20 Minute Timer"), and tapping it in CarPlay opens the timer.
 
 ## [2.1.0] - 2026-10-28
 

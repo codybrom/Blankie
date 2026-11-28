@@ -12,9 +12,12 @@ import os
   import CarPlay
   import SwiftUI
 
-  /// CarPlay landing tab: the live mix (or the most recent preset), then favorites.
-  /// Rows reuse PresetListTemplate's shared builders.
+  /// CarPlay landing tab: favorite tiles, under the live mix (or the most recent
+  /// preset) where the host has no mini player to show it.
   enum HomeListTemplate {
+    @MainActor private static var updater = CarPlayListUpdater()
+    @MainActor private static var showsEditButton: Bool?
+
     @MainActor
     static func createTemplate() -> CPListTemplate {
       let template = CPListTemplate(
@@ -23,110 +26,146 @@ import os
           comment: "CarPlay landing-tab title for the home/main screen of the app"),
         sections: [])
       template.tabImage = UIImage(systemName: "house.fill")
+      template.emptyViewTitleVariants = [String(localized: "Nothing playing yet")]
+      template.emptyViewSubtitleVariants = [
+        String(localized: "Pick a preset or sound to get started")
+      ]
+
+      updater = CarPlayListUpdater()
+      showsEditButton = nil
+      HomeCarLayout.reset()
       updateTemplate(template)
       return template
     }
 
     @MainActor
     static func updateTemplate(_ template: CPListTemplate) {
-      guard !PresetManager.shared.isLoading else {
-        let loading = CPListItem(text: String(localized: "Loading..."), detailText: nil)
-        template.updateSections([CPListSection(items: [loading])])
+      // Empty while presets load, which shows the system spinner.
+      let isLoading = PresetManager.shared.isLoading
+      template.showsSpinnerWhileEmpty = isLoading
+      guard !isLoading else {
+        updater.apply([], to: template)
         return
       }
 
-      var sections: [CPListSection] = []
-      if let nowPlaying = nowPlayingSection() { sections.append(nowPlaying) }
-      if let favorites = favoritesSection() { sections.append(favorites) }
-
-      if sections.isEmpty {
-        let empty = CPListItem(
-          text: String(localized: "Nothing playing yet"),
-          detailText: String(localized: "Pick a preset or sound to get started")
-        )
-        empty.isEnabled = false
-        sections.append(CPListSection(items: [empty]))
+      // A car on iOS 27 shows what's playing in its own mini player, so Home there is
+      // just favorite tiles. HomeView and older cars have none, so they add a Now
+      // Playing row, as does a car with nothing starred (rather than an empty tab).
+      let isHomeView = CarPlayInterfaceController.shared.isHomeView
+      var hasMiniPlayer = false
+      if #available(iOS 27.0, *) { hasMiniPlayer = !isHomeView }
+      if hasMiniPlayer,
+        let favorites = HomeCarLayout.favoritesSection(tokens: GlobalSettings.shared.starredItems)
+      {
+        updater.apply([favorites], to: template)
+        return
       }
 
-      template.updateSections(sections)
+      if isHomeView { updateBarButtons(of: template) }
+
+      var sections: [CarPlaySection] = []
+      if let nowPlaying = nowPlayingSection() { sections.append(nowPlaying) }
+      if let favorites = HomeCarLayout.favoritesSection(tokens: favoriteTokens()) {
+        sections.append(favorites)
+      }
+      updater.apply(sections, to: template)
     }
 
     /// The current mix (single sound, Quick Mix or a preset), or the most recent preset when
     /// nothing is active. The header reads "Now Playing" while playing, else "Recent".
     @MainActor
-    private static func nowPlayingSection() -> CPListSection? {
+    private static func nowPlayingSection() -> CarPlaySection? {
       let header =
         AudioManager.shared.isGloballyPlaying
         ? String(localized: "Now Playing") : String(localized: "Recent")
 
-      let item: CPListItem
+      let row: CarPlayRow
       if let single = AudioManager.shared.singleSound {
-        item = PresetListTemplate.createSingleItem(single)
+        row = SoundsListTemplate.soundRow(
+          single, idPrefix: "current", detailText: single.isCustom ? single.creditedAuthor : nil)
       } else if AudioManager.shared.isQuickMix {
-        item = quickMixItem()
+        row = quickMixRow()
       } else if let preset = PresetManager.shared.currentPreset {
-        if preset.isDefault {
-          // Show the default mix only when something in it is selected.
-          guard AudioManager.shared.hasSelectedSounds else { return nil }
-          item = PresetListTemplate.createAllSoundsItem(preset)
-        } else {
-          item = PresetListTemplate.createPresetListItem(preset)
-        }
+        // Show the default mix only when something in it is selected.
+        if preset.isDefault, !AudioManager.shared.hasSelectedSounds { return nil }
+        row = PresetListTemplate.presetRow(preset, idPrefix: "current")
       } else {
         return nil
       }
 
-      return CPListSection(items: [item], header: header, sectionIndexTitle: nil)
+      return CarPlaySection(header: header, rows: [row])
     }
 
-    /// Quick Mix row for the Now Playing section. Tapping opens the Now Playing screen.
-    private static func quickMixItem() -> CPListItem {
-      let selected = AudioManager.shared.sounds.filter { $0.isSelected }
-      let item = CPListItem(
+    // MARK: - Mix actions
+
+    /// Edit sounds (while a preset is live) and Sleep Timer in the toolbar. HomeView
+    /// ignores the Now Playing buttons that carry these in the car, so Home has them too.
+    @MainActor
+    private static func updateBarButtons(of template: CPListTemplate) {
+      let editsPreset =
+        AudioManager.shared.singleSound == nil && !AudioManager.shared.isQuickMix
+        && PresetManager.shared.currentPreset != nil
+      guard editsPreset != showsEditButton else { return }
+      showsEditButton = editsPreset
+
+      var buttons: [CPBarButton] = []
+      if editsPreset {
+        buttons.append(
+          CPBarButton(image: UIImage(systemName: "slider.horizontal.3")!) { _ in
+            Task { @MainActor in CarPlayInterfaceController.shared.showEditSoundsInterface() }
+          })
+      }
+      buttons.append(
+        CPBarButton(image: UIImage(systemName: "timer")!) { _ in
+          Task { @MainActor in CarPlayInterfaceController.shared.showTimerOptions() }
+        })
+      template.trailingNavigationBarButtons = buttons
+    }
+
+    /// Starred tokens to show, minus a first one that repeats the current item above.
+    @MainActor
+    static func favoriteTokens() -> [String] {
+      var tokens = GlobalSettings.shared.starredItems
+      if let first = tokens.first, first == liveFavoriteToken() { tokens.removeFirst() }
+      return tokens
+    }
+
+    /// The starred-items token of the item shown under Now Playing or Recent.
+    @MainActor
+    static func liveFavoriteToken() -> String? {
+      if let single = AudioManager.shared.singleSound {
+        return PlayableItem.single(fileName: single.fileName).token
+      }
+      guard !AudioManager.shared.isQuickMix, let preset = PresetManager.shared.currentPreset
+      else { return nil }
+      // The default mix shows above only when something in it is selected.
+      if preset.isDefault {
+        return AudioManager.shared.hasSelectedSounds ? GlobalSettings.allSoundsToken : nil
+      }
+      return preset.id.uuidString
+    }
+
+    /// The Quick Mix row. Tapping it resumes a paused mix, or opens Now Playing.
+    @MainActor
+    private static func quickMixRow() -> CarPlayRow {
+      let selected = AudioManager.shared.sounds.filter(\.isSelected)
+      return CarPlayRow(
+        id: "current:quickMix",
         text: String(localized: "Quick Mix"),
-        detailText: selected.isEmpty ? nil : CarPlaySoundNames.list(selected)
-      )
-      item.playingIndicatorLocation = .leading
-      item.isPlaying = AudioManager.shared.isGloballyPlaying
-      item.handler = { _, completion in
-        Task { @MainActor in
-          CarPlayInterfaceController.shared.showNowPlaying()
+        detailText: selected.isEmpty ? nil : CarPlaySoundNames.list(selected),
+        isPlaying: AudioManager.shared.isGloballyPlaying,
+        isPlayable: true,
+        handler: { completion in
+          if CarPlayInterfaceController.shared.isConnected, AudioManager.shared.isQuickMix {
+            if AudioManager.shared.isGloballyPlaying {
+              CarPlayInterfaceController.shared.showNowPlaying()
+            } else {
+              AudioManager.shared.setGlobalPlaybackState(true)
+              CarPlayInterfaceController.shared.showNowPlayingAfterStarting()
+            }
+          }
           completion()
         }
-      }
-      return item
-    }
-
-    /// Starred items in saved order, from the `GlobalSettings.starredItems` list the
-    /// iPad sidebar also uses.
-    @MainActor
-    private static func favoritesSection() -> CPListSection? {
-      let presets = PresetManager.shared.presets
-      let items: [CPListItem] = GlobalSettings.shared.starredItems.compactMap { token in
-        switch PlayableItem(token: token) {
-        case .single(let fileName):
-          guard let sound = AudioManager.shared.sound(fileName: fileName) else { return nil }
-          return PresetListTemplate.createSingleItem(sound)
-        case .allSounds:
-          guard let defaultPreset = presets.first(where: { $0.isDefault }) else { return nil }
-          return PresetListTemplate.createAllSoundsItem(defaultPreset)
-        case .quickMix:
-          // Quick Mix has its own tab, so its token is skipped here.
-          return nil
-        case .preset(let id):
-          guard let preset = presets.first(where: { $0.id == id }) else { return nil }
-          return PresetListTemplate.createPresetListItem(preset)
-        case .none:
-          return nil
-        }
-      }
-
-      guard !items.isEmpty else { return nil }
-
-      return CPListSection(
-        items: items,
-        header: String(localized: "Favorites"),
-        sectionIndexTitle: "F"
       )
     }
   }
