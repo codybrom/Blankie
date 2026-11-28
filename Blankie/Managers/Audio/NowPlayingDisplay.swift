@@ -91,6 +91,18 @@ enum NowPlayingDisplay {
 
   // MARK: - Album and widget lines
 
+  /// The album line, or nil for none. A running sleep timer takes it over ("20 Minute
+  /// Timer"). Otherwise a credited custom single sound reads "Blankie", and a preset
+  /// with a creator lists its sounds (the artist line already shows the creator).
+  static func albumLine(creatorName: String?) -> String? {
+    if TimerManager.shared.isTimerActive { return timerAlbumLabel() }
+    if let single = AudioManager.shared.singleSound {
+      return single.isCustom && single.creditedAuthor != nil ? "Blankie" : nil
+    }
+    guard creatorName != nil else { return nil }
+    return soundNameSummary(currentMixSoundTitles())
+  }
+
   /// "20 Minute Timer" / "1 Hour Timer" / "1 Hour 30 Minute Timer" from the
   /// timer's total duration (adjectival singular, matching the in-app phrasing).
   static func timerAlbumLabel() -> String {
