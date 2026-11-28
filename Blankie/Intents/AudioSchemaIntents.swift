@@ -45,8 +45,8 @@
     }
   }
 
-  /// A preset, All Sounds or Quick Mix, as a playlist the user made. Keyed by its
-  /// `starredItems` token.
+  /// A preset or All Sounds, as a playlist the user made. Keyed by its `starredItems`
+  /// token.
   @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
   @AppEntity(schema: .audio.playlist)
   struct MixPlaylistEntity {
@@ -208,15 +208,15 @@
   @available(iOS 27.0, macOS 27.0, visionOS 27.0, *)
   @MainActor
   enum AudioSchemaCatalog {
-    /// Every mix: All Sounds, the named presets and Quick Mix.
+    /// Every mix Siri can start: All Sounds and the named presets. Quick Mix starts
+    /// empty from outside the app, so it isn't offered.
     static func allPlaylists() -> [MixPlaylistEntity] {
-      let presets = PresetManager.shared.presets.map {
+      PresetManager.shared.presets.compactMap {
         playlist(token: $0.isDefault ? GlobalSettings.allSoundsToken : $0.id.uuidString)
       }
-      return (presets + [playlist(token: PlayableItem.quickMix.token)]).compactMap { $0 }
     }
 
-    /// The mix a token names, or nil if it's gone (or names a single sound).
+    /// The mix a token names, or nil if it's gone (or names a single sound or Quick Mix).
     static func playlist(token: String) -> MixPlaylistEntity? {
       switch PlayableItem(token: token) {
       case .allSounds:
@@ -227,11 +227,20 @@
         return PresetManager.shared.presets.first { $0.id == id }.map {
           MixPlaylistEntity(token: token, title: $0.displayName)
         }
-      case .quickMix:
-        return MixPlaylistEntity(token: token, title: String(localized: "Quick Mix"))
-      case .single, .none:
+      case .quickMix, .single, .none:
         return nil
       }
+    }
+
+    /// The token to play for an item. A saved request can name a sound that has since
+    /// been set to preset use only, and that never plays on its own.
+    static func playableToken(for item: BlankieAudioItem) throws -> String {
+      if case .ambientSound(let entity) = item,
+        let sound = AudioManager.shared.sound(fileName: entity.id), sound.isPresetUseOnly
+      {
+        throw BlankieIntentError.presetUseOnly(sound.localizedTitle)
+      }
+      return token(for: item)
     }
 
     static func token(for item: BlankieAudioItem) -> String {
@@ -255,7 +264,8 @@
 
     @MainActor
     func perform() async throws -> some IntentResult {
-      try await PlayableItemPlayer.play(token: AudioSchemaCatalog.token(for: audioEntity))
+      await AppSetup.ensureManagersReadyForIntents()
+      try await PlayableItemPlayer.play(token: AudioSchemaCatalog.playableToken(for: audioEntity))
       return .result()
     }
   }
