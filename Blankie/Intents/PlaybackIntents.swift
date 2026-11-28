@@ -66,6 +66,8 @@ import AppIntents
 /// audio in the cold-launched app, as a toggle would.
 struct WidgetSetPlaybackIntent: AppIntent, AudioPlaybackIntent {
   static var isDiscoverable: Bool { false }
+  /// A widget tap plays without bringing Blankie forward (or reopening its Mac window).
+  static var supportedModes: IntentModes { .background }
 
   static var title: LocalizedStringResource { "Set Playback" }
 

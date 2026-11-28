@@ -154,9 +154,17 @@ struct PinnedItemWidget: Widget {
       kind: kind, intent: PinnedItemConfigurationIntent.self, provider: PinnedItemProvider()
     ) { entry in
       PinnedItemWidgetEntryView(entry: entry)
+        #if os(macOS)
+          // A plain launch doesn't reopen a closed Mac window, but a link does.
+          .widgetURL(URL(string: "blankie://open"))
+        #endif
     }
     .configurationDisplayName("Pinned Sound")
-    .description("Pin one preset or sound to your Home Screen.")
+    #if os(macOS)
+      .description("Pin one preset or sound to your desktop.")
+    #else
+      .description("Pin one preset or sound to your Home Screen.")
+    #endif
     .supportedFamilies([.systemSmall])
   }
 }
