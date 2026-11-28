@@ -13,6 +13,9 @@ import os
   import SwiftUI
 
   enum PresetListTemplate {
+    @MainActor private static var updater = CarPlayListUpdater()
+
+    @MainActor
     static func createTemplate() -> CPListTemplate {
       let template = CPListTemplate(
         title: String(localized: "Presets"),
@@ -20,18 +23,19 @@ import os
       )
 
       template.tabImage = UIImage(systemName: "list.bullet")
+      template.showsSpinnerWhileEmpty = true
 
+      updater = CarPlayListUpdater()
       updateTemplate(template)
       return template
     }
 
+    @MainActor
     static func updateTemplate(_ template: CPListTemplate) {
+      // Empty while presets load, which shows the system spinner.
       guard !PresetManager.shared.isLoading else {
-        Logger.carPlay.debug(
-          "PresetListTemplate: PresetManager still loading, showing loading state")
-        let loadingItem = CPListItem(text: String(localized: "Loading presets..."), detailText: nil)
-        let section = CPListSection(items: [loadingItem])
-        template.updateSections([section])
+        Logger.carPlay.debug("PresetListTemplate: PresetManager still loading")
+        updater.apply([], to: template)
         return
       }
 
@@ -40,137 +44,165 @@ import os
 
       // The full browse list: every preset plus All Sounds. Recent and Favorites
       // are on the Home tab, so nothing is deduplicated.
-      var sections: [CPListSection] = []
+      var sections: [CarPlaySection] = []
 
       if customPresets.isEmpty {
-        addEmptyStateSection(to: &sections, defaultPreset: defaultPreset)
+        // All Sounds, with a note under the header on where presets come from.
+        sections.append(
+          CarPlaySection(
+            header: String(localized: "Presets"),
+            headerSubtitle: String(localized: "Create presets in iPhone app"),
+            indexTitle: "P",
+            rows: defaultPreset.map { [presetRow($0)] } ?? []))
+      } else if CarPlayInterfaceController.shared.isHomeView {
+        // HomeView sizes rows by section, so one section keeps them all alike.
+        let sorted = customPresets.sorted {
+          $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+        let all = (defaultPreset.map { [$0] } ?? []) + sorted
+        sections.append(CarPlaySection(rows: all.map { presetRow($0) }))
       } else {
         // All Blankie Sounds stays on top, as in the app. Named presets follow
         // alphabetically.
-        addAllSoundsSection(to: &sections, defaultPreset: defaultPreset)
-        addCustomPresetsSection(to: &sections, customPresets: customPresets)
-      }
-
-      template.updateSections(sections)
-    }
-
-    // Row builders shared with HomeListTemplate, so they're internal.
-    static func createPresetListItem(_ preset: Preset) -> CPListItem {
-      let currentPresetId = PresetManager.shared.currentPreset?.id
-      let isActive = preset.id == currentPresetId
-
-      let item = CPListItem(
-        text: preset.name,
-        detailText: getPresetDetailText(preset),
-        image: getPresetArtwork(preset)
-      )
-
-      // Leading "now playing" indicator marks the active item while it plays.
-      item.playingIndicatorLocation = .leading
-      item.isPlaying = isActive && AudioManager.shared.isGloballyPlaying
-
-      item.handler = { _, completion in
-        playPresetFromCar(preset, completion: completion)
-      }
-
-      return item
-    }
-
-    private static func createCurrentSoundscapeItem(_ preset: Preset) -> CPListItem {
-      let currentPresetId = PresetManager.shared.currentPreset?.id
-      let isActive = preset.id == currentPresetId
-
-      let item = CPListItem(
-        text: String(localized: "Current Soundscape"),
-        detailText: getPresetDetailText(preset),
-        image: getPresetArtwork(preset)
-      )
-
-      item.playingIndicatorLocation = .leading
-      item.isPlaying = isActive && AudioManager.shared.isGloballyPlaying
-
-      item.handler = { _, completion in
-        playPresetFromCar(preset, completion: completion)
-      }
-
-      return item
-    }
-
-    /// Applies a preset row tapped in the car. Drops the tap if the car went away
-    /// before it ran, and re-reads the preset by id since the row may predate a
-    /// phone-side edit or delete.
-    private static func playPresetFromCar(_ preset: Preset, completion: @escaping () -> Void) {
-      Task {
-        do {
-          let livePreset = await MainActor.run { () -> Preset? in
-            guard CarPlayInterfaceController.shared.isConnected else { return nil }
-            return PresetManager.shared.presets.first { $0.id == preset.id }
-          }
-          guard let livePreset else {
-            Logger.carPlay.debug("CarPlay: Dropped a preset tap (car gone or preset deleted)")
-            await MainActor.run { CarPlayInterfaceController.shared.updateAllTemplates() }
-            return completion()
-          }
-
-          try await MainActor.run {
-            try PresetManager.shared.playPreset(livePreset)
-            CarPlayInterfaceController.shared.updateAllTemplates()
-            CarPlayInterfaceController.shared.showNowPlaying()
-          }
-        } catch {
-          Logger.carPlay.error("CarPlay: Error applying preset: \(error, privacy: .public)")
+        if let defaultPreset {
+          sections.append(CarPlaySection(rows: [presetRow(defaultPreset)]))
         }
-        completion()
+        sections += customPresetSections(customPresets)
       }
+
+      updater.apply(sections, to: template)
     }
 
-    private static func getPresetDetailText(_ preset: Preset) -> String {
-      let activeSounds = preset.soundStates.filter { $0.isSelected }
+    // MARK: - Rows (shared with HomeListTemplate)
 
-      var detailParts: [String] = []
-
-      if let creator = preset.creatorName, !creator.isEmpty {
-        detailParts.append(creator)
-      }
-
-      if activeSounds.isEmpty {
-        if detailParts.isEmpty {
-          return String(localized: "No active sounds")
-        }
-      } else {
-        let sounds = activeSounds.compactMap { soundState in
-          AudioManager.shared.sounds.first { $0.fileName == soundState.fileName }
-        }
-
-        if !sounds.isEmpty {
-          detailParts.append(CarPlaySoundNames.list(sounds))
-        }
-      }
-
-      return detailParts.joined(separator: " • ")
-    }
-
-    private static func getPresetArtwork(_ preset: Preset) -> UIImage? {
-      // The app caches a thumbnail of custom or animated artwork whenever a
-      // preset is created or modified.
-      let thumbnailKey = "preset_thumb_\(preset.id.uuidString)"
-      let userDefaults = AppGroupConfiguration.sharedDefaults ?? UserDefaults.standard
-
-      if let thumbnailData = userDefaults.data(forKey: thumbnailKey),
-        let image = UIImage(data: thumbnailData)
-      {
-        return image
-      }
-
-      // Otherwise render the library's FallbackArtwork. CarPlay templates are
-      // always built on the main thread.
-      return MainActor.assumeIsolated { fallbackArtwork(for: preset) }
-    }
-
-    /// Rasterize the shared `FallbackArtwork` for a preset with no custom or
-    /// animated artwork, matching its in-app library tile.
+    /// A preset row (All Sounds shows its display name). Selecting it applies the preset.
     @MainActor
-    private static func fallbackArtwork(for preset: Preset) -> UIImage? {
+    static func presetRow(_ preset: Preset, idPrefix: String = "preset") -> CarPlayRow {
+      let isActive = isLive(preset.id)
+      let presetID = preset.id
+      return CarPlayRow(
+        id: "\(idPrefix):\(presetID.uuidString)",
+        text: preset.displayName,
+        detailText: detailText(for: preset),
+        imageKey: artworkKey(for: preset),
+        image: { listArtwork(for: preset) },
+        isPlaying: isActive && AudioManager.shared.isGloballyPlaying,
+        isPlayable: true,
+        handler: { completion in playPresetFromCar(id: presetID, completion: completion) }
+      )
+    }
+
+    /// Applies a preset tapped in CarPlay, re-read by id since the row may predate a
+    /// phone-side edit or delete. A car then gets Now Playing pushed. HomeView opens
+    /// it itself, from the row's playback configuration.
+    @MainActor
+    static func playPresetFromCar(id: UUID, completion: @escaping () -> Void) {
+      defer { completion() }
+      // Already playing, so nothing starts and the host won't open Now Playing.
+      if isLive(id), AudioManager.shared.isGloballyPlaying {
+        CarPlayInterfaceController.shared.showNowPlaying()
+        return
+      }
+      guard CarPlayInterfaceController.shared.isConnected,
+        let preset = PresetManager.shared.presets.first(where: { $0.id == id })
+      else {
+        Logger.carPlay.debug("CarPlay: Dropped a preset tap (car gone or preset deleted)")
+        CarPlayInterfaceController.shared.updateAllTemplates()
+        return
+      }
+
+      do {
+        try PresetManager.shared.playPreset(preset)
+      } catch {
+        Logger.carPlay.error("CarPlay: Error applying preset: \(error, privacy: .public)")
+        CarPlayInterfaceController.shared.updateAllTemplates()
+        return
+      }
+      CarPlayInterfaceController.shared.updateAllTemplates()
+      CarPlayInterfaceController.shared.showNowPlayingAfterStarting()
+    }
+
+    /// Whether the preset is the live mix, not one paused behind a single sound or Quick Mix.
+    @MainActor
+    private static func isLive(_ id: UUID) -> Bool {
+      PresetManager.shared.currentPreset?.id == id && AudioManager.shared.singleSound == nil
+        && !AudioManager.shared.isQuickMix
+    }
+
+    /// The creator (if any) and the selected sounds.
+    @MainActor
+    static func detailText(for preset: Preset) -> String {
+      var parts: [String] = []
+      if let creator = preset.creatorName, !creator.isEmpty {
+        parts.append(creator)
+      }
+
+      let sounds = preset.soundStates.filter(\.isSelected).compactMap {
+        AudioManager.shared.sound(fileName: $0.fileName)
+      }
+      if !sounds.isEmpty {
+        parts.append(CarPlaySoundNames.list(sounds))
+      } else if parts.isEmpty {
+        return String(localized: "No active sounds")
+      }
+
+      return parts.joined(separator: " • ")
+    }
+
+    // MARK: - Artwork
+
+    private static func thumbnailData(for preset: Preset) -> Data? {
+      let defaults = AppGroupConfiguration.sharedDefaults ?? UserDefaults.standard
+      return defaults.data(forKey: "preset_thumb_\(preset.id.uuidString)")
+    }
+
+    /// Changes when the cached thumbnail or the fallback art's inputs change.
+    @MainActor
+    static func artworkKey(for preset: Preset) -> String {
+      if let data = thumbnailData(for: preset) {
+        // Data's own hash reads only its first bytes, which thumbnails share.
+        var hasher = Hasher()
+        data.withUnsafeBytes { hasher.combine(bytes: $0) }
+        return "thumb|\(preset.id)|\(hasher.finalize())"
+      }
+      let icons = AudioManager.shared.compositeSoundIcons(for: preset).joined(separator: ",")
+      let accent = preset.accentColor ?? GlobalSettings.shared.customAccentColor ?? .accentColor
+      return "fallback|\(preset.id)|\(accent.description)|\(icons)"
+    }
+
+    /// The preset's artwork at the shared row-image size, whatever size it was cached at.
+    @MainActor
+    static func listArtwork(for preset: Preset) -> UIImage? {
+      let size = CarPlayArtwork.listIconSize
+      guard let art = artwork(for: preset, size: size) else { return nil }
+      return CarPlayArtwork.squared(art, side: size.width, key: artworkKey(for: preset))
+    }
+
+    /// The app's cached thumbnail of custom or animated artwork, else the library's
+    /// fallback art at `size` (the list slot by default). Slots bigger than the small
+    /// list thumbnail (HomeView's header and tiles) read the full-size widget copy.
+    @MainActor
+    static func artwork(for preset: Preset, size: CGSize? = nil) -> UIImage? {
+      let scale = CarPlayArtwork.renderScale
+      let pixels = Int((min(size?.width ?? 0, size?.height ?? 0) * scale).rounded(.up))
+      if let data = thumbnailData(for: preset) {
+        let thumbnail = UIImage(data: data)
+        if let thumbnail, pixels <= Int(max(thumbnail.size.width, thumbnail.size.height)) {
+          return thumbnail
+        }
+        if let url = WidgetArtworkCache.fileURL(for: "preset_thumb_\(preset.id.uuidString)"),
+          let large = WidgetArtworkCache.image(at: url, maxPixelSize: pixels)
+        {
+          return UIImage(cgImage: large, scale: scale, orientation: .up)
+        }
+        if let thumbnail { return thumbnail }
+      }
+      return fallbackArtwork(for: preset, side: size.map { min($0.width, $0.height) })
+    }
+
+    /// Rasterizes the shared `FallbackArtwork`, matching the preset's library tile.
+    @MainActor
+    private static func fallbackArtwork(for preset: Preset, side: CGFloat?) -> UIImage? {
       let accent = preset.accentColor ?? GlobalSettings.shared.customAccentColor ?? .accentColor
 
       let glyph: FallbackArtwork.Glyph
@@ -184,27 +216,25 @@ import os
         glyphFraction = 0.44
       }
 
-      // Fill the list image slot (per car, read at runtime) at the car
-      // display's scale, matching how the system scales cached thumbnails.
-      let slot = CPListItem.maximumImageSize
       let view = FallbackArtwork(
         glyph: glyph,
         accent: accent,
-        size: min(slot.width, slot.height),
+        size: side ?? CarPlayArtwork.listIconSize.width,
         cornerRadius: 0,
         glyphFraction: glyphFraction
       )
       let renderer = ImageRenderer(content: view)
-      renderer.scale = CarPlayInterfaceController.shared.carDisplayScale
+      renderer.scale = CarPlayArtwork.renderScale
       renderer.isOpaque = true
       return renderer.uiImage
     }
 
-    private static func addCustomPresetsSection(
-      to sections: inout [CPListSection], customPresets: [Preset]
-    ) {
-      // One headerless section per first letter so CarPlay's index can jump by
-      // letter. "#" (names that don't start with a letter) sorts last.
+    // MARK: - Sections
+
+    /// One headerless section per first letter so CarPlay's index can jump by letter.
+    /// "#" (names that don't start with a letter) sorts last.
+    @MainActor
+    private static func customPresetSections(_ customPresets: [Preset]) -> [CarPlaySection] {
       let sorted = customPresets.sorted {
         $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
       }
@@ -214,11 +244,9 @@ import os
         if b == "#" { return true }
         return a < b
       }
-      for letter in letters {
-        let items = (groups[letter] ?? []).map { createPresetListItem($0) }
-        sections.append(
-          CPListSection(items: items, header: nil, sectionIndexTitle: letter)
-        )
+      return letters.map { letter in
+        CarPlaySection(
+          header: letter, indexTitle: letter, rows: (groups[letter] ?? []).map { presetRow($0) })
       }
     }
 
@@ -228,93 +256,6 @@ import os
       guard let first = name.first(where: { !$0.isWhitespace }) else { return "#" }
       let upper = String(first).uppercased()
       return upper.range(of: "^[A-Z]$", options: .regularExpression) != nil ? upper : "#"
-    }
-
-    private static func addAllSoundsSection(
-      to sections: inout [CPListSection], defaultPreset: Preset?
-    ) {
-      if let defaultPreset = defaultPreset {
-        let allSoundsItem = createAllSoundsItem(defaultPreset)
-        sections.append(
-          CPListSection(
-            items: [allSoundsItem],
-            header: nil,
-            sectionIndexTitle: nil
-          )
-        )
-      }
-    }
-
-    private static func addEmptyStateSection(
-      to sections: inout [CPListSection], defaultPreset: Preset?
-    ) {
-      if let defaultPreset = defaultPreset {
-        let allSoundsItem = createAllSoundsItem(defaultPreset)
-        sections.append(
-          CPListSection(
-            items: [allSoundsItem],
-            header: String(localized: "Presets"),
-            sectionIndexTitle: "P"
-          )
-        )
-      }
-
-      let emptyItem = CPListItem(
-        text: String(localized: "Create presets in iPhone app"),
-        detailText: String(localized: "Your saved presets will appear here")
-      )
-      emptyItem.isEnabled = false
-      sections.append(
-        CPListSection(items: [emptyItem])
-      )
-    }
-
-    // A starred sound row. Selecting it plays the sound on its own. `@MainActor` for
-    // the `creditedAuthor` lookup.
-    @MainActor
-    static func createSingleItem(_ sound: Sound) -> CPListItem {
-      let isActive = AudioManager.shared.singleSound?.id == sound.id
-
-      // Caption only a custom sound that credits an artist. Built-in authors are
-      // in the credits screens.
-      let item = CPListItem(
-        text: sound.localizedTitle,
-        detailText: sound.isCustom ? sound.creditedAuthor : nil,
-        image: SoundsListTemplate.getSoundImage(for: sound)
-      )
-
-      item.playingIndicatorLocation = .leading
-      item.isPlaying = isActive && AudioManager.shared.isGloballyPlaying
-
-      item.handler = { _, completion in
-        Task {
-          await MainActor.run { SoundsListTemplate.playSingleSound(sound) }
-          completion()
-        }
-      }
-
-      return item
-    }
-
-    static func createAllSoundsItem(_ preset: Preset) -> CPListItem {
-      let currentPresetId = PresetManager.shared.currentPreset?.id
-      let isActive = preset.id == currentPresetId
-
-      // Styled like any other preset row, with its active sounds underneath.
-      let item = CPListItem(
-        text: preset.displayName,
-        detailText: getPresetDetailText(preset),
-        image: getPresetArtwork(preset)
-      )
-
-      item.playingIndicatorLocation = .leading
-      item.isPlaying = isActive && AudioManager.shared.isGloballyPlaying
-
-      item.handler = { _, completion in
-        playPresetFromCar(preset, completion: completion)
-      }
-
-      return item
     }
   }
 

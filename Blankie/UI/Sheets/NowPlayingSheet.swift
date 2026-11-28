@@ -117,9 +117,9 @@ import SwiftUI
     @SceneStorage("nowPlayingPanel") private var panelRaw = NowPlayingPanel.none.rawValue
     @State private var fold = FoldInfo.none
 
-    /// CarPlay owns the volume, so the volume row hides while connected.
-    private var isCarPlayConnected: Bool {
-      audioManager.isCarPlayConnected
+    /// A connected car owns the volume, so the volume row hides. HomeView keeps it.
+    private var carOwnsVolume: Bool {
+      audioManager.carOwnsVolume
     }
 
     @State private var isEditingVolume = false
@@ -460,7 +460,7 @@ import SwiftUI
         playbackProgressBar()
           .fixedSize(horizontal: false, vertical: true)
         transportControls()
-        if !isCarPlayConnected {
+        if !carOwnsVolume {
           volumeSlider()
         }
         Group {
@@ -545,7 +545,7 @@ import SwiftUI
         Spacer()
           .frame(maxHeight: 32)
 
-        if !isCarPlayConnected {
+        if !carOwnsVolume {
           volumeSlider()
 
           Spacer()
@@ -680,7 +680,7 @@ import SwiftUI
         Spacer().frame(height: 24)
         transportControls()
         Spacer().frame(height: 24)
-        if !isCarPlayConnected {
+        if !carOwnsVolume {
           volumeSlider()
         }
         Spacer(minLength: 16)
@@ -827,7 +827,7 @@ import SwiftUI
           transportControls()
           Spacer()
             .frame(maxHeight: 32)
-          if !isCarPlayConnected {
+          if !carOwnsVolume {
             volumeSlider()
           }
           if showsActions {
@@ -907,7 +907,7 @@ import SwiftUI
         // With its buttons on the toolbar rail (iPhone Duo's cover), the
         // column ends at the volume, level with the artwork's bottom.
         let hasActionRow = showsActions || onOpenMixer != nil
-        if !isCarPlayConnected {
+        if !carOwnsVolume {
           volumeSlider(inset: 0)
           if hasActionRow { Spacer(minLength: 8) }
         }

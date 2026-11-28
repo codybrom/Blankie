@@ -119,10 +119,27 @@ import os
 
     /// Composes a "timer with a clock badge" glyph (SF Symbols has no
     /// timer.badge.clock), mirroring globe.badge.clock. The clear knockout ring
-    /// keeps the badge readable after CarPlay's monochrome retint.
+    /// keeps the badge readable after CarPlay's monochrome retint. Drawn at the car's
+    /// scale in light and dark, so it follows the car's appearance.
     private static func timerBadgeClockImage() -> UIImage {
+      let asset = UIImageAsset()
+      var light: UIImage?
+      for style in [UIUserInterfaceStyle.light, .dark] {
+        let traits = UITraitCollection { traits in
+          traits.userInterfaceStyle = style
+          traits.displayScale = CarPlayArtwork.renderScale
+        }
+        var image = UIImage()
+        traits.performAsCurrent { image = timerBadgeClockRender(traits: traits) }
+        asset.register(image, with: traits)
+        if style == .light { light = image }
+      }
+      return light ?? UIImage()
+    }
+
+    private static func timerBadgeClockRender(traits: UITraitCollection) -> UIImage {
       let side: CGFloat = 64
-      let format = UIGraphicsImageRendererFormat.preferred()
+      let format = UIGraphicsImageRendererFormat(for: traits)
       format.opaque = false
       let renderer = UIGraphicsImageRenderer(
         size: CGSize(width: side, height: side), format: format)
@@ -132,7 +149,8 @@ import os
           let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
           guard
             let symbol = UIImage(systemName: name, withConfiguration: config)?
-              .withTintColor(.label, renderingMode: .alwaysOriginal)
+              .withTintColor(
+                UIColor.label.resolvedColor(with: traits), renderingMode: .alwaysOriginal)
           else { return }
           let size = symbol.size
           let scale = min(rect.width / size.width, rect.height / size.height)

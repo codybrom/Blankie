@@ -11,7 +11,7 @@
   import Foundation
 
   /// Forwards `CarPlayInterfaceController.shared.$isConnected` into
-  /// `AudioManager.setCarPlayConnected(_:)` so the audio layer never imports
+  /// `AudioManager.setCarPlayConnected(_:isHomeView:)` so the audio layer never imports
   /// CarPlay. Call `start()` once at launch.
   @MainActor
   final class CarPlayAudioBridge {
@@ -29,7 +29,8 @@
       CarPlayInterfaceController.shared.$isConnected
         .sink { isConnected in
           Task { @MainActor in
-            AudioManager.shared.setCarPlayConnected(isConnected)
+            AudioManager.shared.setCarPlayConnected(
+              isConnected, isHomeView: CarPlayInterfaceController.shared.isHomeView)
           }
         }
         .store(in: &cancellables)

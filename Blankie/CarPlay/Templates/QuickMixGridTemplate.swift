@@ -26,97 +26,86 @@ import os
       return template
     }
 
+    /// The buttons on screen, in order, with the sound each plays and what it last showed.
+    @MainActor private static var shownButtons:
+      [(fileName: String, button: CPGridButton, state: String)] = []
+
     static func updateTemplate(_ template: CPGridTemplate) {
       guard !AudioManager.shared.sounds.isEmpty else {
         Logger.carPlay.debug("QuickMixGridTemplate: No sounds loaded yet")
         return
       }
 
-      let updatedButtons = createGridButtons()
-      template.updateGridButtons(updatedButtons)
+      // Same sounds in the same order: keep the buttons and update changed tiles in
+      // place. (HomeView 27.2 can't update grid buttons, so it gets QuickMixShelfTemplate.)
+      let sounds = quickMixSounds()
+      if sounds.map(\.fileName) == shownButtons.map(\.fileName) {
+        for (index, sound) in sounds.enumerated() {
+          let state = buttonState(sound)
+          guard state != shownButtons[index].state else { continue }
+          let button = shownButtons[index].button
+          button.updateImage(getButtonImage(for: sound, isPlaying: isQuickMixPlaying(sound)))
+          button.updateTitleVariants([sound.localizedTitle])
+          shownButtons[index].state = state
+        }
+        return
+      }
+
+      template.updateGridButtons(createGridButtons())
+    }
+
+    static func quickMixSounds() -> [Sound] {
+      CarPlayInterfaceController.shared.quickMixSoundFileNames.compactMap { fileName in
+        // Preset-use-only sounds can't play alone, so skip them even when an
+        // older saved set lists them.
+        AudioManager.shared.sounds.first(where: {
+          $0.fileName == fileName && !$0.isPresetUseOnly
+        })
+      }
     }
 
     private static func createGridButtons() -> [CPGridButton] {
-      let quickMixSounds = CarPlayInterfaceController.shared.quickMixSoundFileNames
-
-      return quickMixSounds.compactMap { fileName in
-        // Preset-use-only sounds can't play alone, so skip them even when an
-        // older saved set lists them.
-        guard
-          let sound = AudioManager.shared.sounds.first(where: {
-            $0.fileName == fileName && !$0.isPresetUseOnly
-          })
-        else {
-          return nil
-        }
-
-        return createGridButton(for: sound)
+      shownButtons = quickMixSounds().map {
+        (fileName: $0.fileName, button: createGridButton(for: $0), state: buttonState($0))
       }
+      return shownButtons.map(\.button)
+    }
+
+    private static func buttonState(_ sound: Sound) -> String {
+      "\(sound.localizedTitle)|\(sound.systemIconName)|\(isQuickMixPlaying(sound))|\(CarPlayArtwork.tintKey)"
+    }
+
+    /// Uses the logical playback state. A sound just toggled off may still be
+    /// rendering its fade-out when this refreshes.
+    static func isQuickMixPlaying(_ sound: Sound) -> Bool {
+      sound.playbackState == .playing && AudioManager.shared.isQuickMix
+        && AudioManager.shared.singleSound == nil
     }
 
     private static func createGridButton(for sound: Sound) -> CPGridButton {
-      // Use the logical playback state. A sound just toggled off may still be
-      // rendering its fade-out when this refreshes.
-      let isPlaying =
-        sound.playbackState == .playing && AudioManager.shared.isQuickMix
-        && AudioManager.shared.singleSound == nil
-
-      let titles = [sound.localizedTitle]
-
-      let button = CPGridButton(
-        titleVariants: titles,
-        image: getButtonImage(for: sound, isPlaying: isPlaying)
-      ) { button in
-        handleSoundToggle(sound, button: button)
+      let fileName = sound.fileName
+      return CPGridButton(
+        titleVariants: [sound.localizedTitle],
+        image: getButtonImage(for: sound, isPlaying: isQuickMixPlaying(sound))
+      ) { _ in
+        toggleSound(fileName: fileName)
       }
-
-      return button
     }
 
+    /// The sound's icon at the grid button size, accent-tinted while it plays.
     private static func getButtonImage(for sound: Sound, isPlaying: Bool) -> UIImage {
-      // Render at CarPlay's grid-button size and the car display's scale so the icon is crisp.
-      let size = CPGridTemplate.maximumGridButtonImageSize
-      let format = UIGraphicsImageRendererFormat()
-      format.scale = CarPlayInterfaceController.shared.carDisplayScale
-      let renderer = UIGraphicsImageRenderer(size: size, format: format)
-
-      return renderer.image { _ in
-        let backgroundColor = getBackgroundColor(for: sound, isPlaying: isPlaying)
-
-        backgroundColor.withAlphaComponent(isPlaying ? 0.3 : 0.2).setFill()
-        UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).fill()
-
-        // Centered icon at the 100pt button's proportions (50pt box, 36pt symbol).
-        let icon =
-          UIImage(systemName: sound.systemIconName) ?? UIImage(systemName: "speaker.wave.2")!
-        let configuredIcon = icon.withConfiguration(
-          UIImage.SymbolConfiguration(pointSize: size.width * 0.36, weight: .medium))
-
-        let iconSide = size.width * 0.5
-        let iconRect = CGRect(
-          x: (size.width - iconSide) / 2,
-          y: (size.height - iconSide) / 2,
-          width: iconSide,
-          height: iconSide
-        )
-
-        (isPlaying ? backgroundColor : UIColor.systemGray).setFill()
-        configuredIcon.withRenderingMode(.alwaysTemplate).draw(in: iconRect)
-      }
+      CarPlayArtwork.soundIcon(
+        for: sound, highlighted: isPlaying, size: CarPlayArtwork.gridIconSize)
     }
 
-    private static func getBackgroundColor(for sound: Sound, isPlaying: Bool) -> UIColor {
-      guard isPlaying else {
-        return UIColor.systemGray
-      }
-
-      return UIColor.carPlayIconTint
-    }
-
-    private static func handleSoundToggle(_ sound: Sound, button _: CPGridButton) {
+    /// Starts Quick Mix with the sound, or toggles it in a running Quick Mix. HomeView's
+    /// tile shelf shares it.
+    static func toggleSound(fileName: String) {
       Task { @MainActor in
         // The car may have disconnected before this tap ran. Never start on the phone.
-        guard CarPlayInterfaceController.shared.isConnected else { return }
+        guard CarPlayInterfaceController.shared.isConnected,
+          let sound = AudioManager.shared.sound(fileName: fileName)
+        else { return }
 
         if AudioManager.shared.singleSound != nil {
           AudioManager.shared.exitSingleSoundWithoutResuming()

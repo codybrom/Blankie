@@ -9,6 +9,7 @@ import os
 
 #if CARPLAY_ENABLED && canImport(CarPlay)
 
+  import AVFAudio
   @preconcurrency import CarPlay
   import Combine
   import Observation
@@ -19,10 +20,16 @@ import os
     static let shared = CarPlayInterfaceController()
 
     @Published private(set) var isConnected = false
+    /// Whether the host is Apple HomeView rather than a car: no car audio output and
+    /// no screen size.
+    /// HomeView sizes rows by section, so its lists skip letter sections.
+    private(set) var isHomeView = false
+    private var routeObserver: NSObjectProtocol?
     private var interfaceController: CPInterfaceController?
     private var cancellables = Set<AnyCancellable>()
     private var timerActiveObservation: Task<Void, Never>?
     private var quickMixObservation: Task<Void, Never>?
+    private var accentObservation: Task<Void, Never>?
     private var starredItemsObservation: Task<Void, Never>?
     private var globalPlayingObservation: Task<Void, Never>?
     private var singleSoundObservation: Task<Void, Never>?
@@ -32,7 +39,8 @@ import os
 
     private var homeTemplate: CPListTemplate?
     private var presetsTemplate: CPListTemplate?
-    private var quickMixTemplate: CPGridTemplate?
+    /// The tile grid in a car, or the tile shelf on HomeView.
+    private var quickMixTemplate: CPTemplate?
     private var soundsTemplate: CPListTemplate?
     var currentEditTemplate: CPListTemplate?
     /// The preset the open edit stack was built for.
@@ -60,14 +68,27 @@ import os
     }
 
     @MainActor
-    func setInterfaceController(_ controller: CPInterfaceController) {
+    func setInterfaceController(_ controller: CPInterfaceController, isHomeView: Bool) {
       Logger.carPlay.debug("CarPlay: Setting interface controller...")
       interfaceController = controller
+      self.isHomeView = isHomeView
       isConnected = true
 
       // Re-register on the shared template in case this is a reconnect.
       CPNowPlayingTemplate.shared.remove(self)
       CPNowPlayingTemplate.shared.add(self)
+
+      // A car's audio output can appear only once the session activates, after
+      // connect guessed HomeView. Each route change gets a chance to correct that.
+      if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+      routeObserver = NotificationCenter.default.addObserver(
+        forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main
+      ) { _ in
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+          .map(\.portType.rawValue).joined(separator: ",")
+        Logger.carPlay.debug("CarPlay: Route changed, outputs \(outputs, privacy: .public)")
+        Task { @MainActor in CarPlayInterfaceController.shared.switchToCarIfCarAudio() }
+      }
 
       // Set the root synchronously. Built-ins and presets load at app launch, so
       // custom sounds can finish afterward.
@@ -88,8 +109,25 @@ import os
       )
     }
 
+    /// Rebuilds with the car layout if a scene taken for HomeView turns out to have a
+    /// car output (HomeView plays over AirPlay and never has one). Returns whether it did.
+    @MainActor
+    @discardableResult
+    func switchToCarIfCarAudio() -> Bool {
+      guard isConnected, isHomeView, SpatialSessionManager.isCarAudioRouteActive else {
+        return false
+      }
+      Logger.carPlay.notice("CarPlay: Car audio output appeared, switching to the car layout")
+      isHomeView = false
+      AudioManager.shared.setCarPlayConnected(true, isHomeView: false)
+      setupTabBarInterface()
+      return true
+    }
+
     @MainActor
     func disconnect() {
+      if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+      routeObserver = nil
       CPNowPlayingTemplate.shared.remove(self)
       currentTimerTemplate = nil
       interfaceController = nil
@@ -102,17 +140,24 @@ import os
       soundsTemplate = nil
       currentEditTemplate = nil
       currentEditPresetID = nil
+      CarPlayArtwork.reset()
 
-      // After teardown the only route left is the phone, where audio must not
-      // resume. Pause first so exitQuickMix's restore loop can't start sounds there.
-      AudioManager.shared.setGlobalPlaybackState(false)
+      // Leaving Blankie on HomeView keeps its AirPlay stream, so the mix plays on. If
+      // that stream drops, the route change pauses as for any lost speaker.
+      let wasHomeView = isHomeView
+      isHomeView = false
+      if !wasHomeView {
+        // After a car disconnects the only route left is the phone, where audio must
+        // not resume. Pause first so exitQuickMix's restore loop can't start sounds there.
+        AudioManager.shared.setGlobalPlaybackState(false)
 
-      if AudioManager.shared.singleSound != nil {
-        AudioManager.shared.exitSingleSound()
-      }
+        if AudioManager.shared.singleSound != nil {
+          AudioManager.shared.exitSingleSound()
+        }
 
-      if AudioManager.shared.isQuickMix {
-        AudioManager.shared.exitQuickMix()
+        if AudioManager.shared.isQuickMix {
+          AudioManager.shared.exitQuickMix()
+        }
       }
 
       NotificationCenter.default.post(
@@ -162,7 +207,9 @@ import os
 
       homeTemplate = HomeListTemplate.createTemplate()
       presetsTemplate = PresetListTemplate.createTemplate()
-      quickMixTemplate = QuickMixGridTemplate.createTemplate()
+      quickMixTemplate =
+        isHomeView
+        ? QuickMixShelfTemplate.createTemplate() : QuickMixGridTemplate.createTemplate()
       soundsTemplate = SoundsListTemplate.createTemplate()
 
       guard let homeTemplate = homeTemplate,
@@ -211,8 +258,11 @@ import os
     }
 
     func updateQuickMixTemplate() {
-      guard let quickMixTemplate = quickMixTemplate else { return }
-      QuickMixGridTemplate.updateTemplate(quickMixTemplate)
+      if let grid = quickMixTemplate as? CPGridTemplate {
+        QuickMixGridTemplate.updateTemplate(grid)
+      } else if let shelf = quickMixTemplate as? CPListTemplate {
+        QuickMixShelfTemplate.updateTemplate(shelf)
+      }
     }
 
     func updateSoundsTemplate() {
@@ -223,6 +273,7 @@ import os
     }
 
     func updateAllTemplates() {
+      if switchToCarIfCarAudio() { return }
       updateHomeTemplate()
       updatePresetsTemplate()
       updateQuickMixTemplate()
@@ -248,12 +299,22 @@ import os
 
     // MARK: - Navigation
 
+    /// Opens Now Playing after a car selection starts playback. HomeView opens it
+    /// itself then, so this does nothing there.
+    func showNowPlayingAfterStarting() {
+      guard !isHomeView else { return }
+      showNowPlaying()
+    }
+
+    /// Opens Now Playing for a selection that started nothing (it was already playing).
+    /// HomeView 27.2 answers this push by expanding the Dynamic Island, the closest it
+    /// allows (full screen only follows a new playback start).
+    @MainActor
     func showNowPlaying() {
-      interfaceController?.pushTemplate(
-        CPNowPlayingTemplate.shared,
-        animated: true,
-        completion: nil
-      )
+      guard let interfaceController,
+        interfaceController.topTemplate !== CPNowPlayingTemplate.shared
+      else { return }
+      interfaceController.pushTemplate(CPNowPlayingTemplate.shared, animated: true, completion: nil)
     }
 
     @MainActor
@@ -310,6 +371,14 @@ import os
         }
       }
 
+      // Sound icons and fallback artwork are drawn in the accent, so re-tint them.
+      accentObservation = Task { @MainActor [weak self] in
+        for await _ in Observations({ GlobalSettings.shared.customAccentColor }) {
+          self?.updateAllTemplates()
+          self?.refreshOrDismissEditStack()
+        }
+      }
+
       // Swap the Now Playing timer glyph and refresh an open picker when a timer
       // starts or ends. Tracks only `isTimerActive`, not the 1 Hz remainingTime tick.
       timerActiveObservation = Task { @MainActor [weak self] in
@@ -341,11 +410,12 @@ import os
         }
       }
 
-      // Refresh the Home favorites and the Now Playing star, including phone-side changes.
+      // Refresh the Home favorites and every star, including phone-side changes.
       starredItemsObservation = Task { @MainActor [weak self] in
         for await _ in Observations({ GlobalSettings.shared.starredItems }) {
           self?.updateHomeTemplate()
           self?.updateNowPlayingButtons()
+          self?.refreshOrDismissEditStack()
         }
       }
 
