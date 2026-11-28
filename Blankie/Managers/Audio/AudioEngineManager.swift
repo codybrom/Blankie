@@ -66,6 +66,17 @@ final class AudioEngineManager {
   /// Starts the engine. Tests replace it to simulate a start failure.
   var startEngine: (AVAudioEngine) throws -> Void = { try $0.start() }
 
+  /// Connects two nodes. Tests replace it to simulate a failed connection. Before
+  /// OS 27 a bad format raises an exception instead of throwing.
+  var connectNode: (AVAudioEngine, AVAudioNode, AVAudioNode, AVAudioFormat?) throws -> Void = {
+    engine, source, destination, format in
+    if #available(iOS 27.0, macOS 27.0, visionOS 27.0, *) {
+      try engine.connectNode(source, to: destination, format: format)
+    } else {
+      engine.connect(source, to: destination, format: format)
+    }
+  }
+
   /// Set by `AudioManager`: a media-services reset tears down every Sound's
   /// player (without touching selection) for lazy rebuild on next play.
   var onEngineReset: (() -> Void)?
@@ -138,17 +149,13 @@ final class AudioEngineManager {
   private func connectNodes(
     _ source: AVAudioNode, to destination: AVAudioNode, format: AVAudioFormat?
   ) -> Bool {
-    if #available(iOS 27.0, macOS 27.0, visionOS 27.0, *) {
-      do {
-        try engine.connectNode(source, to: destination, format: format)
-      } catch {
-        Logger.audio.error(
-          "AudioEngineManager: Couldn't connect \(source) to \(destination): \(error, privacy: .public)"
-        )
-        return false
-      }
-    } else {
-      engine.connect(source, to: destination, format: format)
+    do {
+      try connectNode(engine, source, destination, format)
+    } catch {
+      Logger.audio.error(
+        "AudioEngineManager: Couldn't connect \(source) to \(destination): \(error, privacy: .public)"
+      )
+      return false
     }
     return true
   }
