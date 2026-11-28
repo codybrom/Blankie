@@ -47,7 +47,13 @@ nonisolated final class PresetExporter: Sendable {
     try FileManager.default.createDirectory(at: archiveDir, withIntermediateDirectories: true)
 
     let currentVersion = Bundle.main.appVersion
-    let manifest = ArchiveManifest(blankieVersion: currentVersion)
+    let kaleidoscopeFileNames = await MainActor.run {
+      Set(AudioManager.shared.sounds.filter { $0 is KaleidoscopeSound }.map(\.fileName))
+    }
+    let manifest = ArchiveManifest(
+      blankieVersion: currentVersion,
+      compatibility: ArchiveCompatibility(
+        soundStates: preset.soundStates, kaleidoscopeFileNames: kaleidoscopeFileNames))
 
     let customSounds = try await getCustomSounds(for: preset)
 

@@ -246,6 +246,10 @@ struct NowPlayingWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: kind, provider: NowPlayingProvider()) { entry in
       NowPlayingWidgetEntryView(entry: entry)
+        #if os(macOS)
+          // A plain launch doesn't reopen a closed Mac window, but a link does.
+          .widgetURL(URL(string: "blankie://open"))
+        #endif
     }
     .configurationDisplayName("Now Playing")
     .description("Shows what's playing in Blankie, with a play/pause button.")

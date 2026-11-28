@@ -460,6 +460,10 @@ struct FavoritesWidget: Widget {
       kind: kind, intent: WidgetAppearanceIntent.self, provider: FavoritesProvider()
     ) { entry in
       FavoritesWidgetEntryView(entry: entry)
+        #if os(macOS)
+          // A plain launch doesn't reopen a closed Mac window, but a link does.
+          .widgetURL(URL(string: "blankie://open"))
+        #endif
     }
     .configurationDisplayName("Favorites")
     .description("Your favorited presets and sounds, plus a mini player.")

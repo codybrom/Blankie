@@ -11,6 +11,8 @@ import AppIntents
 /// from the cached `WidgetSnapshot`, so the widget never queries the managers.
 struct WidgetPlayFavoriteIntent: AppIntent, AudioPlaybackIntent {
   static var isDiscoverable: Bool { false }
+  /// A widget tap plays without bringing Blankie forward (or reopening its Mac window).
+  static var supportedModes: IntentModes { .background }
 
   static var title: LocalizedStringResource { "Play Favorite" }
   static var description: IntentDescription {
