@@ -9,7 +9,9 @@
 //
 
 #if canImport(NowPlaying)
+  import AppIntents
   import Foundation
+  import NowPlaying
   import Testing
 
   @testable import Blankie
@@ -317,5 +319,82 @@
       #expect(backend.model.timer == nil)
       #expect(backend.model.content?.id == backend.model.contentID)
     }
+
+    // MARK: - Reclaiming the card
+
+    @MainActor private final class PrimaryRequests {
+      var count = 0
+    }
+
+    /// Play and resume publish through `updateInfo`, so that path has to ask for the
+    /// card back too.
+    @Test func resumingThroughAPublishAsksForTheCardAgain() async {
+      guard #available(iOS 27, macOS 27, visionOS 27, *) else { return }
+      let requests = PrimaryRequests()
+      let backend = MediaSessionNowPlaying(requestPrimary: { _ in requests.count += 1 })
+      let preset = makeCurrentPreset()
+
+      backend.updateInfo(preset: preset, presetName: preset.name, isPlaying: true)
+      backend.flushPendingPublish()
+      await backend.primaryRequest?.value
+      #expect(requests.count == 1)
+
+      backend.updateInfo(preset: preset, presetName: preset.name, isPlaying: false)
+      backend.flushPendingPublish()
+      backend.updateInfo(preset: preset, presetName: preset.name, isPlaying: true)
+      backend.flushPendingPublish()
+      await backend.primaryRequest?.value
+      #expect(requests.count == 2)
+    }
+
+    @Test func publishingWhileAlreadyPlayingDoesNotAskAgain() async {
+      guard #available(iOS 27, macOS 27, visionOS 27, *) else { return }
+      let requests = PrimaryRequests()
+      let backend = MediaSessionNowPlaying(requestPrimary: { _ in requests.count += 1 })
+      let preset = makeCurrentPreset()
+
+      backend.updateInfo(preset: preset, presetName: preset.name, isPlaying: true)
+      backend.flushPendingPublish()
+      await backend.primaryRequest?.value
+      backend.updateInfo(preset: preset, presetName: "Renamed", isPlaying: true)
+      backend.flushPendingPublish()
+      await backend.primaryRequest?.value
+
+      #expect(requests.count == 1)
+    }
+
+    // MARK: - Siri identity
+
+    #if canImport(MediaIntents)
+      /// Siri's "favorite this" resolves the playing item by its audio-schema entity.
+      @Test func singleSoundPublishesItsAudioSchemaEntity() {
+        guard #available(iOS 27, macOS 27, visionOS 27, *) else { return }
+        let backend = MediaSessionNowPlaying()
+        let rain = TestSound(fileName: Self.testName)
+        audioManager.sounds = [rain]
+        audioManager.singleSound = rain
+
+        let identifiers = backend.entityIdentifiers(for: nil)
+        #expect(
+          identifiers.contains(
+            EntityIdentifier(for: SoundEntity.self, identifier: Self.testName)))
+        #expect(
+          identifiers.contains(
+            EntityIdentifier(for: AmbientSoundEntity.self, identifier: Self.testName)))
+      }
+
+      @Test func presetPublishesItsAudioSchemaEntity() {
+        guard #available(iOS 27, macOS 27, visionOS 27, *) else { return }
+        let backend = MediaSessionNowPlaying()
+        let preset = makeCurrentPreset()
+
+        let identifiers = backend.entityIdentifiers(for: preset)
+        #expect(
+          identifiers.contains(EntityIdentifier(for: PresetEntity.self, identifier: preset.id)))
+        #expect(
+          identifiers.contains(
+            EntityIdentifier(for: MixPlaylistEntity.self, identifier: preset.id.uuidString)))
+      }
+    #endif
   }
 #endif
