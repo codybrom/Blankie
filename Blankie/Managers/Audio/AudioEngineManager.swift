@@ -172,8 +172,10 @@ final class AudioEngineManager {
       case .buffered(let mono): format = mono.format
       case .streaming: format = player.file.processingFormat
       }
-      connectEnvironmentIfNeeded()
-      guard connectNodes(player.node, to: environment, format: format) else { return false }
+      // A spatial player is only connected if the environment reaches the mixer too.
+      guard connectEnvironmentIfNeeded(),
+        connectNodes(player.node, to: environment, format: format)
+      else { return false }
       player.node.renderingAlgorithm = .HRTFHQ
       player.node.position = player.spatialPosition ?? Self.spatialPosition(for: player.sourceName)
       return true
@@ -206,17 +208,19 @@ final class AudioEngineManager {
 
   // MARK: - Spatial environment
 
-  /// Wires the 3D environment into the main mixer once.
-  func connectEnvironmentIfNeeded() {
-    guard !environmentConnected else { return }
+  /// Wires the 3D environment into the main mixer once. Returns false if that edge
+  /// failed, leaving it unmarked so the next spatial player tries again.
+  @discardableResult
+  func connectEnvironmentIfNeeded() -> Bool {
+    guard !environmentConnected else { return true }
 
     if environment.engine == nil {
       engine.attach(environment)
     }
-    // A failed connect stays unmarked, so the next spatial player tries again.
-    guard connectNodes(environment, to: engine.mainMixerNode, format: nil) else { return }
+    guard connectNodes(environment, to: engine.mainMixerNode, format: nil) else { return false }
     applyHeadTrackingSetting()
     environmentConnected = true
+    return true
   }
 
   /// Applies the session's head-tracking mode to the live environment node
