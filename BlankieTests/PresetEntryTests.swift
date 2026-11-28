@@ -565,20 +565,19 @@ import Testing
       audioManager.enterPreviewMode(for: preview)
       #expect(audioManager.audioSessionObserversSetup)
       #expect(audioManager.previewModeSound === preview)
-      let note =
-        disconnect
-        ? Notification(
-          name: AVAudioSession.routeChangeNotification,
-          userInfo: [
-            AVAudioSessionRouteChangeReasonKey:
-              AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
-          ])
-        : Notification(
-          name: AVAudioSession.interruptionNotification,
-          userInfo: [
-            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
-          ])
-      NotificationCenter.default.post(note)
+      if disconnect {
+        NotificationCenter.default.post(
+          Notification(
+            name: AVAudioSession.routeChangeNotification,
+            userInfo: [
+              AVAudioSessionRouteChangeReasonKey:
+                AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ]))
+      } else {
+        // iOS 27's deactivation notice carries a context tests can't create, so
+        // this drives the handler both notifications feed.
+        audioManager.handleInterruptionBegan()
+      }
       #expect(audioManager.previewModeSound == nil)
       #expect(!audioManager.isGloballyPlaying)
       #expect(!audioManager.wasPlayingWhenInterrupted)
@@ -586,17 +585,21 @@ import Testing
 
     @Test func resetConfigurationDoesNotActivateUntilPlaybackIsRequested() {
       var configurations: [AVAudioSession.CategoryOptions] = []
+      var policies: [AVAudioSession.RouteSharingPolicy] = []
       var activations: [Bool] = []
       let session = AudioSessionManager(
-        setCategory: { category, mode, options in
+        setCategory: { category, mode, policy, options in
           #expect(category == .playback)
           #expect(mode == .default)
+          policies.append(policy)
           configurations.append(options)
         },
         setActive: { active, _ in activations.append(active) })
       session.reapplyConfiguration(mixWithOthers: true, isCarPlayConnected: false)
       session.reapplyConfiguration(mixWithOthers: true, isCarPlayConnected: true)
       #expect(configurations == [[.mixWithOthers], []])
+      // Exclusive playback joins the long-form route, which allows no options.
+      #expect(policies == [.default, .longFormAudio])
       #expect(activations.isEmpty)
       session.reactivateForForeground(
         mixWithOthers: false, isCarPlayConnected: false, isPlaying: false)

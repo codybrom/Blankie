@@ -53,7 +53,10 @@ extension Sound {
 
     // Re-attach (idempotent, and covers engine recreation) and make sure the engine is
     // running, since AVAudioPlayerNode.play() throws otherwise.
-    AudioEngineManager.shared.attach(player)
+    guard AudioEngineManager.shared.attach(player) else {
+      Logger.sounds.error("Sound: Couldn't connect '\(self.fileName, privacy: .public)'")
+      return
+    }
     guard AudioEngineManager.shared.ensureRunning() else {
       Logger.sounds.error(
         "Sound: Engine unavailable for '\(self.fileName, privacy: .public)' - retry scheduled")

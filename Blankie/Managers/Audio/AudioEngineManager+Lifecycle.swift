@@ -76,7 +76,7 @@ extension AudioEngineManager {
 
     if wasPlaying, ensureRunning() {
       for (key, player) in registered {
-        guard let frame = resumeFrames[key] else { continue }
+        guard let frame = resumeFrames[key], !unconnected.contains(key) else { continue }
         player.play(fromFrame: frame)
         // A mid-fade-in player keeps its partial fadeLevel across the rebuild,
         // so snap it to full before updateVolume() reads it.
