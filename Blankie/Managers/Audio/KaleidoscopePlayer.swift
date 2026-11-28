@@ -6,6 +6,7 @@
 //
 
 import AVFoundation
+import Accelerate
 import Foundation
 import Synchronization
 import os
@@ -41,6 +42,9 @@ final class KaleidoscopePlayer: EngineSoundPlayer {
     /// Filled in place for every gain block, so rendering never allocates.
     var gainsL: [Double] = []
     var gainsR: [Double] = []
+    /// One block of one voice's phases and samples, reused for every voice.
+    var ramp = [Float](repeating: 0, count: KaleidoscopePlayer.gainBlockFrames)
+    var wave = [Float](repeating: 0, count: KaleidoscopePlayer.gainBlockFrames)
     var rng: UInt64 = 0x9E37_79B9_7F4A_7C15
 
     nonisolated static func seeded(count: Int, rng: inout UInt64) -> VoiceState {
@@ -300,14 +304,22 @@ final class KaleidoscopePlayer: EngineSoundPlayer {
   }
 
   /// Renders stereo frames from `startFrame`, advancing `voices`. Pure, so tests run
-  /// the same code the render block does.
+  /// the same code the render block does. Each voice renders a whole gain block at a
+  /// time through Accelerate, which keeps up in unoptimized builds too.
   nonisolated static func render(
     state: RenderState, voices: inout VoiceState, startFrame: AVAudioFramePosition,
     volume: Float, left: UnsafeMutableBufferPointer<Float>,
     right: UnsafeMutableBufferPointer<Float>
   ) {
     let frameCount = min(left.count, right.count)
+    guard frameCount > 0, let leftOut = left.baseAddress, let rightOut = right.baseAddress
+    else { return }
+    vDSP_vclr(leftOut, 1, vDSP_Length(frameCount))
+    vDSP_vclr(rightOut, 1, vDSP_Length(frameCount))
+
     let lagFrames = state.earLagSec * state.sampleRate
+    let attackFrames = state.attackSec * state.sampleRate
+    let level = Double(volume) * headroom
     var blockStart = 0
     while blockStart < frameCount {
       let blockLength = min(gainBlockFrames, frameCount - blockStart)
@@ -316,17 +328,55 @@ final class KaleidoscopePlayer: EngineSoundPlayer {
       fillVoiceGains(
         state: state, frameL: mid, frameR: mid - lagFrames,
         gainsL: &voices.gainsL, gainsR: &voices.gainsR)
-      for offset in 0..<blockLength {
-        let scale =
-          attackFactor(absoluteFrame: base + Double(offset), state: state)
-          * Double(volume) * headroom
-        let frame = blockStart + offset
-        left[frame] = Float(
-          mixVoices(phases: &voices.phasesL, gains: voices.gainsL, increments: state.increments) * scale)
-        right[frame] = Float(
-          mixVoices(phases: &voices.phasesR, gains: voices.gainsR, increments: state.increments) * scale)
+      let blockL = leftOut + blockStart
+      let blockR = rightOut + blockStart
+      addVoices(
+        into: blockL, count: blockLength, phases: &voices.phasesL, gains: voices.gainsL,
+        increments: state.increments, ramp: &voices.ramp, wave: &voices.wave)
+      addVoices(
+        into: blockR, count: blockLength, phases: &voices.phasesR, gains: voices.gainsR,
+        increments: state.increments, ramp: &voices.ramp, wave: &voices.wave)
+
+      if base >= attackFrames {
+        var scale = Float(level)
+        vDSP_vsmul(blockL, 1, &scale, blockL, 1, vDSP_Length(blockLength))
+        vDSP_vsmul(blockR, 1, &scale, blockR, 1, vDSP_Length(blockLength))
+      } else {
+        for offset in 0..<blockLength {
+          let attack = attackFactor(absoluteFrame: base + Double(offset), state: state)
+          let scale = Float(attack * level)
+          blockL[offset] *= scale
+          blockR[offset] *= scale
+        }
       }
       blockStart += blockLength
+    }
+  }
+
+  /// Adds one block of the oscillator bank into `output`, advancing the phases.
+  nonisolated private static func addVoices(
+    into output: UnsafeMutablePointer<Float>, count: Int, phases: inout [Double],
+    gains: [Double], increments: [Double], ramp: inout [Float], wave: inout [Float]
+  ) {
+    let length = vDSP_Length(count)
+    var sineCount = Int32(count)
+    ramp.withUnsafeMutableBufferPointer { ramp in
+      wave.withUnsafeMutableBufferPointer { wave in
+        guard let ramp = ramp.baseAddress, let wave = wave.baseAddress else { return }
+        for index in 0..<increments.count {
+          let increment = increments[index]
+          var gain = Float(gains[index])
+          if gain != 0 {
+            var start = Float(phases[index])
+            var step = Float(increment)
+            vDSP_vramp(&start, &step, ramp, 1, length)
+            vvsinf(wave, ramp, &sineCount)
+            vDSP_vsma(wave, 1, &gain, output, 1, output, 1, length)
+          }
+          phases[index] = (phases[index] + increment * Double(count))
+            .truncatingRemainder(dividingBy: 2 * .pi)
+        }
+      }
     }
   }
 
@@ -352,39 +402,6 @@ final class KaleidoscopePlayer: EngineSoundPlayer {
         gainsR[index] = level * panR * envelopeR
       }
     }
-  }
-
-  /// Sums one frame of the oscillator bank, advancing the phases.
-  nonisolated private static func mixVoices(
-    phases: inout [Double], gains: [Double], increments: [Double]
-  ) -> Double {
-    var sample = 0.0
-    for index in 0..<increments.count {
-      phases[index] += increments[index]
-      if phases[index] > 2 * .pi { phases[index] -= 2 * .pi }
-      sample += gains[index] * fastSin(phases[index])
-    }
-    return sample
-  }
-
-  /// Minimax sine for x in [0, 2π), max error ~1e-9 and about 3× faster than `sin`.
-  nonisolated static func fastSin(_ x: Double) -> Double {
-    var v = x
-    var sign = 1.0
-    if v > .pi {
-      v -= .pi
-      sign = -1
-    }
-    if v > .pi / 2 { v = .pi - v }
-    let s = v * v
-    var poly = 1.58969007293324801002e-10
-    poly = poly * s - 2.50507602534068634195e-8
-    poly = poly * s + 2.75573137070700676768e-6
-    poly = poly * s - 1.98412698298579493134e-4
-    poly = poly * s + 8.33333333332248946124e-3
-    poly = poly * s - 1.66666666666666307295e-1
-    poly = poly * s + 1
-    return sign * v * poly
   }
 
   /// A tone's motion at a frame, interpolated and wrapped. 1 without motion.
