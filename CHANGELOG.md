@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.0] - Unreleased
 
-Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new Highlights page in Settings.
+Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new What's New page in Settings.
 
 **New license:** Starting with 2.2, Blankie's source code is licensed under the GPL (version 3 or later). Some earlier versions of Blankie were released under the MIT License. See the license bundled with the app for details.
 
@@ -20,10 +20,10 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
   - **Still when you want it to be** - With Reduce Motion on, the visual holds still until you move it yourself.
 - **Search the Library (iPhone)** - A new **Search** tab finds any preset, Kaleidoscope or sound by name.
 - **Start a mix from any sound** - Playing one sound on its own? Tap **+** to add another and hear them together. Save it as a preset, or let it go.
-- **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Bass** or **Old Radio**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share.
-- **Highlights** - Each update's highlights now live in **Settings → Highlights**, and a dot on the Settings button points you there when there's something you haven't read. If Blankie is set to another language, the notes are translated on your device. You can also open the page from a `blankie://highlights` link.
-- **Translate the software license** - When Blankie runs in another language, **About → Software License** has a **Translate** button that shows Apple's translation next to the English text.
-- **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie.
+- **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Bass** or **Old Radio**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share. Thanks to **Delphi** for the suggestion.
+- **What's New** - Each update's highlights now live in **Settings → What's New**, and a card at the top of the Library points you there after an update. On the Mac, it's also in **Blankie → What's New**. You can open the page from a `blankie://whatsnew` link too.
+- **On-device translation** - What's New and the software license (**About → Software License**) are written in English. If Blankie is set to a language other than English, Apple's translation on your device can show them in your language (where available).
+- **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie. Thanks to **ke0pci** and **rosenkrieger** for the suggestion.
 - **A small Favorites widget** - The Favorites widget now comes in a small size that holds up to four of your favorites.
 - **Favorite from the Lock Screen (iOS 27)** - Now Playing on the Lock Screen has a **Favorite** button for the preset or sound that's playing.
 - **Ask Siri for a sound (iOS 27)** - Siri can find and play Blankie's sounds, Kaleidoscopes and presets when you ask for them by name, and can add what's playing to your favorites.
@@ -42,8 +42,9 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
 ### Fixed
 
 - Tapping Pause on a widget after Blankie was force-quit no longer starts playback.
+- Choosing a sound or preset in Spotlight plays it, instead of only opening Blankie.
 - First-run setup and the sound credits in About now sort sounds by the names you see.
-- Importing a custom sound that runs for hours no longer crashes Blankie on iPhone and iPad, and long imports finish much faster, with a progress bar and a Cancel button. Large MP3 and AAC files now keep their original audio instead of being converted again.
+- Importing a custom sound that runs for hours no longer crashes Blankie on iPhone and iPad, and long imports finish much faster, with a progress bar and a Cancel button. Large MP3 and AAC files now keep their original audio instead of being converted again. Thanks to **Brandon** for the report.
 - Previewing a sound in its editor while it's playing on its own page plays it again, instead of showing Stop with nothing to hear. The sound also stays highlighted in the sidebar while the preview plays.
 - On HomeView, Blankie would stop playing when you left the HomeView app, and lists and artwork were incorrectly sized for its screen.
 - In Italian, Cancel buttons say "Annulla" instead of "Elimina", which means Delete.
@@ -55,9 +56,9 @@ Blankie 2.1 adds Home Screen widgets on iPhone and iPad, Siri and Shortcuts acti
 
 ### Added
 
-- **Home Screen widgets (iPhone and iPad)** - Four widgets for your Home Screen: Now Playing shows what's on with playback controls, Favorites and Quick Mix start a mix in a tap, and Pinned Sound keeps a single preset or sound ready to go. Favorites and Quick Mix let you pick a custom widget color, and on iOS 27 they add a portrait XL size (including per-sound volume buttons in XL Quick Mix).
+- **Home Screen widgets (iPhone and iPad)** - Four widgets for your Home Screen: Now Playing shows what's on with playback controls, Favorites and Quick Mix start a mix in a tap, and Pinned Sound keeps a single preset or sound ready to go. Favorites and Quick Mix let you pick a custom widget color, and on iOS 27 they add a portrait XL size (including per-sound volume buttons in XL Quick Mix). Thanks to **ke0pci** and **rosenkrieger** for the suggestion.
 - **Siri, Shortcuts and Spotlight** - Ask Siri on iPhone and iPad to start a preset, play a sound or set a sleep timer. On Mac, iPhone and iPad, Blankie's Shortcuts actions let you automate playback, presets, sounds, sleep timers and volume. Presets and sounds also show up in Spotlight search. Siri phrases are translated into all supported languages.
-- **Sound descriptions and subtitles** - Built-in sounds now have a short subtitle and description. The subtitle appears when you play a sound on its own, pick sounds for a preset or browse Manage Sounds.
+- **Sound descriptions and subtitles** - Built-in sounds now have a short subtitle and description. The subtitle appears when you play a sound on its own, pick sounds for a preset or browse Manage Sounds. Thanks to **TheFrenchGhosty** for the suggestion.
 - **iPhone Duo support** - Layouts for every iPhone Duo posture. When unfolded, Now Playing and the Sound Mixer split across the two pages with the crease between them. Set the phone down half-folded on a nightstand and the upright screen shows your artwork and title while the flat half holds two rows of sound tiles and the playback bar. Folding or closing the phone never interrupts playback or open editors.
 - **Wider layout on iPad** - Preset headers with artwork, dedicated Quick Mix controls, a Now Playing view that can keep your sound tiles or sleep timer open beside it and side-docked preset and sound editors.
 - **Preset artwork behind the mixer (Mac)** - A preset's background artwork now appears dimmed behind the sound grid on Mac, matching iPhone and iPad.
@@ -133,10 +134,10 @@ Blankie 2 brings Blankie to iPhone and iPad, adds CarPlay, and rebuilds the Mac 
 
 ### Added
 
-- **iPhone and iPad support** - Blankie is now a universal app, with layouts that adapt to each screen, iPad Split View, and an iPad sidebar for favorite presets, Quick Mix, and settings
+- **iPhone and iPad support** - Blankie is now a universal app, with layouts that adapt to each screen, iPad Split View, and an iPad sidebar for favorite presets, Quick Mix, and settings.
 - **CarPlay support** - Connect Blankie for iPhone to your car with CarPlay for a tabbed infotainment interface. A Home tab shows what's playing plus your recents and favorites, a Presets and Soundss tabs lists everything A to Z and Quick Mix lets you make simple mixes. Blankie's Now Playing screen also gives you one-tap favoriting, a simple preset editor and a sleep timer you can set or cancel right from CarPlay.
 - **Menu bar control (macOS)** - Added a new popover to browse your Library, mix sounds, and start a timer without opening the main window. There's also options in settings to run Blankie from the menu bar only or hide the Dock icon when the window is closed.
-- **Custom sounds** - Blankie now lets you import your own audio files and play them alongside the built-in library, with automatic loudness matching so they play right at a comparable volume. Import most audio formats with the option to convert to AAC to save space .
+- **Custom sounds** - Blankie now lets you import your own audio files and play them alongside the built-in library, with automatic loudness matching so they play right at a comparable volume. Import most audio formats with the option to convert to AAC to save space . Thanks to **Brandon** for the report and suggestion.
 - **Ten new built-in sounds** - Airplane, Ambient Synth, Deep Noise, Fan, Forest, Gentle Guitar, Green Noise, Laundry Room, Lo-Fi Beats and Warm Piano
 - **Music Loops** - some loops are now tagged as music, which tells a preset to only play one music loop at a time. Start another music loop and it will replace the playing one. Ambient Synth, Gentle Guitar, and Lo-Fi Beats come tagged, and you can tag your own imports too.
 - **Favorites** - star presets or individual sounds to promote them in the iPad sidebar and CarPlay and step through them with system-wide Now Playing next/previous controls
@@ -167,7 +168,7 @@ Blankie 2 brings Blankie to iPhone and iPad, adds CarPlay, and rebuilds the Mac 
 
 - New app icon, redesigned for Liquid Glass with dark and tinted variants
 - Rebuilt on new audio engine so loudness normalization runs live and can now genuinely boost quiet sounds to the library's target level, a peak limiter on the final mix can prevent clipping and playback can survive output-device switches and system audio resets
-- Improved the built-in sound library: re-normalized every sound with two-way K-weighted (LUFS) loudness analysis so the whole library plays at a consistent level, migrated all built-in sounds to M4A (AAC), recut the loops on most sounds so they now repeat without audible seams. Most notably, replaced the fireplace sound entirely, and made train a longer loop from the same source
+- Improved the built-in sound library: re-normalized every sound with two-way K-weighted (LUFS) loudness analysis so the whole library plays at a consistent level, migrated all built-in sounds to M4A (AAC), recut the loops on most sounds so they now repeat without audible seams. Most notably, replaced the fireplace sound entirely, and made train a longer loop from the same source (thanks to **fuzzy76** for flagging the old one).
 - Blankie now always uses the dark system appearance on every platform to improve contrast and readability
 - The Mac window now adapts its minimum size to the sidebar and opens at a roomier default size
 - The Dock icon badge that shows when Blankie is paused (macOS) is now configurable

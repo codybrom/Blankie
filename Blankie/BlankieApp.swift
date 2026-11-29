@@ -8,6 +8,8 @@
 import AVFAudio
 import SwiftData
 import SwiftUI
+import TipKit
+import os
 
 @main
 struct BlankieApp: App {
@@ -26,6 +28,13 @@ struct BlankieApp: App {
     SharedModelContainer.shared.initialize()
     modelContainer = SharedModelContainer.shared.container
     appSetup = AppSetup(modelContainer: modelContainer)
+
+    // Once per launch, before the Library's What's New card can appear.
+    do {
+      try Tips.configure([.displayFrequency(.immediate)])
+    } catch {
+      Logger.ui.error("TipKit configuration failed: \(error, privacy: .public)")
+    }
   }
 
   #if os(macOS)

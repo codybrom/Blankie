@@ -97,17 +97,17 @@ extension GlobalSettings {
     libraryPresetsExpanded =
       UserDefaults.shared.object(forKey: UserDefaultsKeys.libraryPresetsExpanded) as? Bool ?? true
 
-    lastSeenHighlightsVersion = UserDefaults.shared.string(
-      forKey: UserDefaultsKeys.lastSeenHighlightsVersion)
+    lastSeenWhatsNewVersion = UserDefaults.shared.string(
+      forKey: UserDefaultsKeys.lastSeenWhatsNewVersion)
     #if !WIDGET_EXTENSION
       // A fresh install has nothing to catch up on. A saved default preset means an
-      // earlier launch, so an update keeps the badge for its highlights.
-      if lastSeenHighlightsVersion == nil,
+      // earlier launch, so an update still shows the What's New card.
+      if lastSeenWhatsNewVersion == nil,
         UserDefaults.shared.data(forKey: PresetStorage.defaultPresetKey) == nil,
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
       {
-        lastSeenHighlightsVersion = version
-        UserDefaults.shared.set(version, forKey: UserDefaultsKeys.lastSeenHighlightsVersion)
+        lastSeenWhatsNewVersion = version
+        UserDefaults.shared.set(version, forKey: UserDefaultsKeys.lastSeenWhatsNewVersion)
       }
     #endif
 

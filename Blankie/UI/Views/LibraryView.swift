@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import TipKit
 import UniformTypeIdentifiers
 import os
 
@@ -985,6 +986,32 @@ struct LibraryView: View {
       audioManager.sounds, kaleidoscopes: true, tab: .kaleidoscopes, isStarred: isStarred)
   }
 
+  /// After an update, a card above Favorites opens What's New. Its ✕ hides it until the
+  /// next release. Home on iPhone (`.home`) and the sidebar (`nil`), never the menu bar.
+  static func showsWhatsNewCard(tab: Tab?, presentation: Presentation, unseen: Bool) -> Bool {
+    (tab == nil || tab == .home) && (presentation == .page || presentation == .sidebar) && unseen
+  }
+
+  private var showsWhatsNewCard: Bool {
+    Self.showsWhatsNewCard(tab: tab, presentation: presentation, unseen: WhatsNew.showsBanner)
+  }
+
+  private var whatsNewCard: some View {
+    let tip = WhatsNewTip(version: WhatsNew.latestVersion)
+    return TipView(tip)
+      .tipViewStyle(WhatsNewTipStyle { AppState.shared.showingWhatsNew = true })
+      // A wash of the accent so the card reads as news, not another row.
+      .tipBackground((globalSettings.customAccentColor ?? .accentColor).opacity(0.3))
+      .listRowBackground(Color.clear)
+      .listRowInsets(EdgeInsets())
+      // A tip closed before its release was saved as seen (a crash, an old build) catches up.
+      .task {
+        for await status in tip.statusUpdates {
+          if case .invalidated = status { WhatsNew.markLatestSeen() }
+        }
+      }
+  }
+
   /// Opens the Kaleidoscopes in place of the list.
   private var kaleidoscopesRow: some View {
     let accent = globalSettings.customAccentColor ?? .accentColor
@@ -1084,6 +1111,9 @@ struct LibraryView: View {
         }
         .listRowBackground(Color.clear)
       } else {
+        if showsWhatsNewCard {
+          Section { whatsNewCard }
+        }
         Section {
           if favoriteTokens.isEmpty {
             Text(
@@ -1232,10 +1262,6 @@ struct LibraryView: View {
               Label("Settings", systemImage: "gearshape")
             }
             .tint(Color.primary)
-            // Marks unread Highlights. A text badge draws as a dot, not a count.
-            .badge(Highlights.hasUnseen ? Text(verbatim: "") : nil)
-            // A bar button drops accessibility values, so VoiceOver hears "New" in the label.
-            .accessibilityLabel(Highlights.hasUnseen ? Text("Settings, New") : Text("Settings"))
           }
         }
       }

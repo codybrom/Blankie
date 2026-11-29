@@ -54,14 +54,12 @@ import os
       CarPlayInterfaceController.shared.disconnect()
     }
 
-    /// A `blankie://` link aimed at the car. Its only page (Highlights) is on the
-    /// phone, so it opens there next time the app is in front.
+    /// A What's New link can land here while HomeView keeps this scene connected. The phone
+    /// opens the page the next time it's in front.
     func scene(_ scene: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
-      for context in urlContexts where context.url.scheme == "blankie" {
-        Logger.carPlay.debug("CarPlay: Opening \(context.url.absoluteString, privacy: .public)")
-        if context.url.host() == "highlights" {
-          AppState.shared.showingSettingsHighlightsPage = true
-        }
+      if urlContexts.contains(where: { $0.url.scheme == "blankie" && $0.url.host() == "whatsnew" })
+      {
+        AppState.shared.showingWhatsNew = true
       }
     }
 
