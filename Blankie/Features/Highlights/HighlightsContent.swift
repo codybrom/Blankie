@@ -114,7 +114,7 @@ enum Highlights {
     HighlightItem(
       systemImage: "slider.vertical.3", title: "An equalizer for every sound",
       detail:
-        "Is a sound a little too sharp or bassy for your taste? Open the sound’s editor and tap Equalizer. Pick a preset like Reduce Treble or Next Room, or drag the seven bands yourself and hear the change as it plays."
+        "Is a sound a little too sharp or bassy for your taste? Open the sound’s editor and tap Equalizer. Pick a preset like Reduce Bass or Old Radio, or drag the seven bands yourself and hear the change as it plays."
     ),
     HighlightItem(
       systemImage: "widget.small", title: "Desktop widgets",

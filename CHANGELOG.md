@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new Highlights page in Settings.
 
+**New license:** Starting with 2.2, Blankie's source code is licensed under the GPL (version 3 or later). Some earlier versions of Blankie were released under the MIT License. See the license bundled with the app for details.
+
 ### Added
 
 - **Musical Kaleidoscopes** - A kaleidoscope makes endless patterns using mirrors, lenses and colorful glass. Blankie now does something similar with sound. Using more than 130 layers of sound, each one brightening and fading on its own, Blankie's Kaleidoscope keeps the sound shifting into something new. What you hear is created live, no loops, and is best experienced with headphones.
@@ -18,10 +20,11 @@ Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, w
   - **Still when you want it to be** - With Reduce Motion on, the visual holds still until you move it yourself.
 - **Search the Library (iPhone)** - A new **Search** tab finds any preset, Kaleidoscope or sound by name.
 - **Start a mix from any sound** - Playing one sound on its own? Tap **+** to add another and hear them together. Save it as a preset, or let it go.
-- **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Treble** or **Next Room**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share.
+- **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Bass** or **Old Radio**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share.
 - **Highlights** - Each update's highlights now live in **Settings → Highlights**, and a dot on the Settings button points you there when there's something you haven't read. If Blankie is set to another language, the notes are translated on your device. You can also open the page from a `blankie://highlights` link.
 - **Translate the software license** - When Blankie runs in another language, **About → Software License** has a **Translate** button that shows Apple's translation next to the English text.
 - **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie.
+- **A small Favorites widget** - The Favorites widget now comes in a small size that holds up to four of your favorites.
 - **Favorite from the Lock Screen (iOS 27)** - Now Playing on the Lock Screen has a **Favorite** button for the preset or sound that's playing.
 - **Ask Siri for a sound (iOS 27)** - Siri can find and play Blankie's sounds, Kaleidoscopes and presets when you ask for them by name, and can add what's playing to your favorites.
 
@@ -32,7 +35,6 @@ Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, w
 - **Brown Noise in every language** - Brown Noise now goes by its own name in every language Blankie supports, not just English, with a new subtitle: "Deep, smooth rumble."
 - **Apple's wording in every language** - Labels across Blankie now use the words Apple uses in each language, like "minuteur" for the French sleep timer, and Quick Mix and Spatial Mix have their own names in every language. In English, Blankie Volume with Media is now simply **Volume with Media** which can more easily follow Apple's official translations. Siri also understands a few more phrases in each language.
 - **First-run setup in every language** - The welcome screens now appear in every language Blankie supports, with less to read on each one.
-- **New license** - Blankie's source code is now open source under the GPL (version 3 or later).
 - **Better experience on Apple HomeView** - Quick Mix now works on HomeView, and its tiles light up while their sounds play. **Home** shows your favorites as big artwork tiles. Home now also has buttons to set a **Sleep Timer** and change the volume of each sound in the playing preset.
 - **Favorites up front in CarPlay** - **Home** in CarPlay shows your favorite presets and sounds as artwork tiles, with a waveform on the one that's playing. **Presets** and **Sounds** now have a heading for each letter.
 - **Lighter Kaleidoscopes** - Kaleidoscopes now take about a third of the processing they did before.
