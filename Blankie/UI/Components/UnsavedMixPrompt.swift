@@ -57,12 +57,12 @@ private struct UnsavedMixPrompt: ViewModifier {
         }
         // The action lets the mix go itself (New Preset on Create), so next and previous
         // count from the mix's sound.
-        Button("Don't Save", role: .destructive) {
+        Button("Don’t Save", role: .destructive) {
           leaving.action()
         }
         Button("Cancel", role: .cancel) {}
       } message: { leaving in
-        Text("\(leaving.mixName) isn't saved yet. If you don't save it, it's gone.")
+        Text("\(leaving.mixName) isn’t saved yet. If you don’t save it, it’s gone.")
       }
       // The action runs once the sheet is gone, so it can open a sheet of its own.
       .saveMixSheet(

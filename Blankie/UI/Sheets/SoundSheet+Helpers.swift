@@ -51,7 +51,7 @@ extension SoundSheet {
       case nil: return "Importing sound..."
       }
     case .edit:
-      return "Saving changes..."
+      return "Saving changes…"
     }
   }
 

@@ -173,7 +173,7 @@ import SwiftUI
         alert.informativeText =
           (error as? PresetExporter.ExportError)?.errorDescription
           ?? String(
-            localized: "Couldn't export this preset. Please try again.",
+            localized: "Couldn’t export this preset. Please try again.",
             comment: "Alert message shown when exporting a preset fails for an unexpected reason.")
         alert.runModal()
       }

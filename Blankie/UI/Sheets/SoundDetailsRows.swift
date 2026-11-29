@@ -93,10 +93,10 @@ struct SoundDetailsRows: View {
     .alert("Already optimized", isPresented: $showAlreadyOptimized) {
       Button("OK", role: .cancel) {}
     } message: {
-      Text("This sound is already saved efficiently. Converting wouldn't free up much space.")
+      Text("This sound is already saved efficiently. Converting wouldn’t free up much space.")
     }
     .alert(
-      "Couldn't convert", isPresented: $showConversionError, presenting: conversionError
+      "Couldn’t convert", isPresented: $showConversionError, presenting: conversionError
     ) { _ in
       Button("OK", role: .cancel) {}
     } message: { message in
@@ -144,7 +144,7 @@ struct SoundDetailsRows: View {
     let savings = estimate.savedFraction.formatted(.percent.precision(.fractionLength(0)))
     return String(
       localized:
-        "Converting to AAC would use about \(savings) less space, with minimal quality loss. This replaces the original and can't be undone."
+        "Converting to AAC would use about \(savings) less space, with minimal quality loss. This replaces the original and can’t be undone."
     )
   }
 

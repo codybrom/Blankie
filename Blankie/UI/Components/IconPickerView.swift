@@ -38,7 +38,8 @@ enum IconCategory: String, CaseIterable {
     case .tools: return String(localized: "iconCategory.tools", defaultValue: "Tools")
     case .objects: return String(localized: "iconCategory.objects", defaultValue: "Objects")
     case .home: return String(localized: "iconCategory.home", defaultValue: "Home")
-    case .transport: return String(localized: "iconCategory.transport", defaultValue: "Transport")
+    case .transport:
+      return String(localized: "iconCategory.transport", defaultValue: "Transportation")
     case .communication:
       return String(localized: "iconCategory.communication", defaultValue: "Communication")
     case .shopping: return String(localized: "iconCategory.shopping", defaultValue: "Shopping")
@@ -105,7 +106,7 @@ struct IconPickerView: View {
               .foregroundStyle(.secondary)
               .accessibilityHidden(true)
             TextField(text: $iconSearchText) {
-              Text("Search icons...")
+              Text("Search icons…")
             }
             .textFieldStyle(.plain)
 
@@ -158,10 +159,10 @@ struct IconPickerView: View {
                 .font(.largeTitle)
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
-              Text("No matching icons found")
+              Text("No Results")
                 .font(.headline)
               Text(
-                "Try a different search term"
+                "Try a new search."
               )
               .font(.caption)
               .foregroundStyle(.secondary)

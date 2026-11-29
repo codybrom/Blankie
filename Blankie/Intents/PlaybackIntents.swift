@@ -33,7 +33,7 @@ import AppIntents
 
   struct PauseBlankieIntent: AppIntent, AudioPlaybackIntent {
     static var title: LocalizedStringResource { "Pause" }
-    static var description: IntentDescription { IntentDescription("Pauses Blankie's playback.") }
+    static var description: IntentDescription { IntentDescription("Pauses Blankie’s playback.") }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -46,7 +46,7 @@ import AppIntents
   struct ToggleBlankiePlaybackIntent: AppIntent, AudioPlaybackIntent {
     static var title: LocalizedStringResource { "Toggle Playback" }
     static var description: IntentDescription {
-      IntentDescription("Plays Blankie if it's paused, or pauses it if it's playing.")
+      IntentDescription("Plays Blankie if it’s paused, or pauses it if it’s playing.")
     }
 
     @MainActor

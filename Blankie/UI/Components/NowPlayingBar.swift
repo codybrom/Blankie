@@ -93,7 +93,7 @@ import SwiftUI
           } label: {
             Image(systemName: "forward.fill").frame(width: 44, height: 44).contentShape(.rect)
           }
-          .accessibilityLabel(Text("Next"))
+          .accessibilityLabel(Text(String(localized: "playback.next", defaultValue: "Next")))
         }
 
         // A car owns the volume while connected, like Now Playing.
@@ -174,7 +174,7 @@ import SwiftUI
             in: 0...1
           )
           .tint(accentColor)
-          .accessibilityLabel(Text("Blankie Volume with Media"))
+          .accessibilityLabel(Text("Volume with Media"))
         } else {
           SystemVolumeSlider()
             .frame(height: 30)

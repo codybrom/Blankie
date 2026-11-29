@@ -210,7 +210,7 @@ extension SoundSheetForm {
       Section {
         DisclosureGroup(isExpanded: $presetMembershipExpanded) {
           if customPresets.isEmpty {
-            Text("You don't have any presets yet.")
+            Text("You don’t have any presets yet.")
               .foregroundStyle(.secondary)
           } else {
             ForEach(customPresets) { preset in

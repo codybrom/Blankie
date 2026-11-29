@@ -1200,7 +1200,7 @@ import SwiftUI
     #if os(iOS) || os(visionOS)
       private func blankieVolumeRow(inset: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-          Text("Blankie Volume with Media")
+          Text("Volume with Media")
             .font(.caption.weight(.semibold))
             .foregroundColor(.white.opacity(0.7))
             .accessibilityHidden(true)
@@ -1219,7 +1219,7 @@ import SwiftUI
               in: 0...1
             )
             .tint(accentColor)
-            .accessibilityLabel(Text("Blankie Volume with Media"))
+            .accessibilityLabel(Text("Volume with Media"))
             .accessibilityValue(
               Text(
                 globalSettings.volumeWithOtherAudio.formatted(
@@ -1367,7 +1367,11 @@ import SwiftUI
             .background(Color.white.opacity(0.15))
             .clipShape(Circle())
         }
-        .accessibilityLabel(starred ? Text("Unfavorite") : Text("Favorite"))
+        .accessibilityLabel(
+          starred
+            ? Text("Unfavorite")
+            : Text(String(localized: "favorite.action", defaultValue: "Favorite"))
+        )
         #if os(iOS)
           // Trailing, so the star lines up with the row edges below it.
           .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
@@ -1485,7 +1489,7 @@ import SwiftUI
               .font(.system(size: 32))
               .foregroundColor(.white.opacity(0.8))
           }
-          .accessibilityLabel(Text("Next"))
+          .accessibilityLabel(Text(String(localized: "playback.next", defaultValue: "Next")))
           #if os(iOS)
             .frame(minWidth: 44, minHeight: 44, alignment: spread ? .trailing : .center)
           #endif

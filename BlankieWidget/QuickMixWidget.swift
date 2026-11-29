@@ -393,7 +393,7 @@ struct QuickMixWidget: Widget {
         #endif
     }
     .configurationDisplayName("Quick Mix")
-    .description("Tap sounds in and out of Blankie's Quick Mix.")
+    .description("Tap sounds in and out of Blankie’s Quick Mix.")
     .supportedFamilies(interactiveWidgetFamilies)
   }
 }

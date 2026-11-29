@@ -309,7 +309,7 @@ struct SettingsView: View {
               .font(.footnote)
               .foregroundColor(.secondary)
             Link(destination: URL(string: "https://forms.gle/iMhDt41LYSjukuMW8")!) {
-              Text("Have Feedback?")
+              Text("Send Feedback")
             }
             .font(.subheadline)
             // Borderless keeps the Link its own tap target inside the row.
@@ -807,7 +807,7 @@ private struct PlaybackSettingsSection: View {
         .disabled(audioManager.isCarPlayConnected)
         .tint(globalSettings.customAccentColor ?? .accentColor)
 
-        Text("When enabled, Blankie plays alongside other apps, but can't use media controls.")
+        Text("When enabled, Blankie plays alongside other apps, but can’t use media controls.")
           .font(.caption)
           .foregroundColor(.secondary)
 
@@ -840,7 +840,7 @@ private struct PlaybackSettingsSection: View {
           .padding(.vertical, 4)
 
         HStack {
-          Text("Blankie Volume with Media")
+          Text("Volume with Media")
             .font(.subheadline)
           Spacer()
           Text(
@@ -859,7 +859,7 @@ private struct PlaybackSettingsSection: View {
           in: 0.0...1.0
         )
         .tint(globalSettings.customAccentColor ?? .accentColor)
-        .accessibilityLabel(Text("Blankie Volume with Media"))
+        .accessibilityLabel(Text("Volume with Media"))
         .accessibilityValue(
           Text(
             globalSettings.volumeWithOtherAudio.formatted(.percent.precision(.fractionLength(0)))
