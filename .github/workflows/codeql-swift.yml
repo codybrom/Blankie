@@ -1,26 +1,31 @@
 name: "CodeQL (Swift)"
+# Paused: CodeQL can't trace builds on macOS 27 or Xcode 27, or analyze Swift 6.4
+# on any platform, and Blankie needs both. Run it by hand once GitHub adds support:
+# https://github.blog/changelog/2026-10-19-codeql-changes-for-macos-27-xcode-27-and-swift-6-4/
+# The triggers it used, to restore then:
+#   workflow_dispatch:
+#   push:
+#     branches: ["main"]
+#     # App build surface only (skips docs, notes, apple_docs, scripts and top-level markdown).
+#     paths:
+#       - "Blankie/**"
+#       - "BlankieTests/**"
+#       - "BlankieUITests/**"
+#       - "Blankie.xcodeproj/**"
+#       - "Blankie.xctestplan"
+#       - "Blankie*.plist"
+#       - "**/*.entitlements"
+#       - "**/*.xcconfig"
+#       - ".github/workflows/codeql-swift.yml"
+#   pull_request:
+#     branches: ["main"]
+#     # ready_for_review scans a draft once it's marked ready. No path filter: the PR's code
+#     # scanning check needs every category main has, or it reports "configuration not found".
+#     types: [opened, synchronize, reopened, ready_for_review]
+#   schedule:
+#     - cron: "15 14 * * 1"
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    # App build surface only (skips docs, notes, apple_docs, scripts and top-level markdown).
-    paths:
-      - "Blankie/**"
-      - "BlankieTests/**"
-      - "BlankieUITests/**"
-      - "Blankie.xcodeproj/**"
-      - "Blankie.xctestplan"
-      - "Blankie*.plist"
-      - "**/*.entitlements"
-      - "**/*.xcconfig"
-      - ".github/workflows/codeql-swift.yml"
-  pull_request:
-    branches: ["main"]
-    # ready_for_review scans a draft once it's marked ready. No path filter: the PR's code
-    # scanning check needs every category main has, or it reports "configuration not found".
-    types: [opened, synchronize, reopened, ready_for_review]
-  schedule:
-    - cron: "15 14 * * 1"
 
 # One run per ref, so a newer push cancels the older run on the shared runners.
 concurrency:
