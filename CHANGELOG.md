@@ -36,7 +36,7 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
 - **Apple's wording in every language** - Labels across Blankie now use the words Apple uses in each language, like "minuteur" for the French sleep timer, and Quick Mix and Spatial Mix have their own names in every language. In English, Blankie Volume with Media is now simply **Volume with Media** which can more easily follow Apple's official translations. Siri also understands a few more phrases in each language.
 - **First-run setup in every language** - The welcome screens now appear in every language Blankie supports, with less to read on each one.
 - **Better experience on Apple HomeView** - Quick Mix now works on HomeView, and its tiles light up while their sounds play. **Home** shows your favorites as big artwork tiles. Home now also has buttons to set a **Sleep Timer** and change the volume of each sound in the playing preset.
-- **Favorites up front in CarPlay** - **Home** in CarPlay shows your favorite presets and sounds as artwork tiles, with a waveform on the one that's playing. **Presets** and **Sounds** now have a heading for each letter.
+- **Letter headings in CarPlay** - **Presets** and **Sounds** in CarPlay now have a heading for each letter, so a long list is quicker to scan.
 - **Lighter Kaleidoscopes** - Kaleidoscopes now take about a third of the processing they did before.
 
 ### Fixed

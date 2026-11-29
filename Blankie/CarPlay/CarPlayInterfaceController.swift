@@ -314,7 +314,21 @@ import os
       guard let interfaceController,
         interfaceController.topTemplate !== CPNowPlayingTemplate.shared
       else { return }
-      interfaceController.pushTemplate(CPNowPlayingTemplate.shared, animated: true, completion: nil)
+      interfaceController.pushTemplate(
+        CPNowPlayingTemplate.shared, animated: true,
+        completion: Self.logFailure(of: "show Now Playing"))
+    }
+
+    /// A completion that logs a failed template change. CarPlay raises an exception
+    /// when a change fails and no completion was passed.
+    nonisolated static func logFailure(of action: String) -> @Sendable (Bool, (any Error)?) -> Void
+    {
+      { success, error in
+        guard !success else { return }
+        Logger.carPlay.error(
+          "CarPlay: Failed to \(action, privacy: .public): \(error?.localizedDescription ?? "unknown error", privacy: .public)"
+        )
+      }
     }
 
     @MainActor

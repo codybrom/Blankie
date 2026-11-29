@@ -10,8 +10,8 @@
   import CarPlay
   import SwiftUI
 
-  /// Home's favorites as a shelf of artwork tiles. A car shows only this, since its
-  /// mini player shows what's playing. HomeView puts its Now Playing row above it.
+  /// Home's favorites on HomeView, as a shelf of artwork tiles under the Now Playing
+  /// row. A car lists them as rows instead.
   @MainActor
   enum HomeCarLayout {
     private static var favoritesRow: CPListImageRowItem?

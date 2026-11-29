@@ -44,7 +44,7 @@ import os
       interfaceController.pushTemplate(
         volumeTemplate,
         animated: true,
-        completion: nil
+        completion: Self.logFailure(of: "show volume adjustment")
       )
     }
 
@@ -57,7 +57,7 @@ import os
       interfaceController.pushTemplate(
         turnOnTemplate,
         animated: true,
-        completion: nil
+        completion: Self.logFailure(of: "show turn-on options")
       )
     }
 
@@ -94,7 +94,8 @@ import os
         index > 0
       else { return }
       interfaceController.pop(
-        to: interfaceController.templates[index - 1], animated: true, completion: nil)
+        to: interfaceController.templates[index - 1], animated: true,
+        completion: Self.logFailure(of: "close the edit stack"))
     }
 
     @MainActor

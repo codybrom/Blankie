@@ -12,8 +12,8 @@ import os
   import CarPlay
   import SwiftUI
 
-  /// CarPlay landing tab: favorite tiles, under the live mix (or the most recent
-  /// preset) where the host has no mini player to show it.
+  /// CarPlay landing tab: favorites (rows in a car, tiles on HomeView), under the live
+  /// mix (or the most recent preset) where the host has no mini player to show it.
   enum HomeListTemplate {
     @MainActor private static var updater = CarPlayListUpdater()
     @MainActor private static var showsEditButton: Bool?
@@ -49,13 +49,12 @@ import os
       }
 
       // A car on iOS 27 shows what's playing in its own mini player, so Home there is
-      // just favorite tiles. HomeView and older cars have none, so they add a Now
-      // Playing row, as does a car with nothing starred (rather than an empty tab).
+      // just favorites. HomeView and older cars have none, so they add a Now Playing
+      // row, as does a car with nothing starred (rather than an empty tab).
       let isHomeView = CarPlayInterfaceController.shared.isHomeView
       var hasMiniPlayer = false
       if #available(iOS 27.0, *) { hasMiniPlayer = !isHomeView }
-      if hasMiniPlayer,
-        let favorites = HomeCarLayout.favoritesSection(tokens: GlobalSettings.shared.starredItems)
+      if hasMiniPlayer, let favorites = favoritesSection(tokens: GlobalSettings.shared.starredItems)
       {
         updater.apply([favorites], to: template)
         return
@@ -65,10 +64,36 @@ import os
 
       var sections: [CarPlaySection] = []
       if let nowPlaying = nowPlayingSection() { sections.append(nowPlaying) }
-      if let favorites = HomeCarLayout.favoritesSection(tokens: favoriteTokens()) {
-        sections.append(favorites)
-      }
+      if let favorites = favoritesSection(tokens: favoriteTokens()) { sections.append(favorites) }
       updater.apply(sections, to: template)
+    }
+
+    /// Starred presets and sounds in their starred order: tiles on HomeView, rows in a car.
+    @MainActor
+    private static func favoritesSection(tokens: [String]) -> CarPlaySection? {
+      if CarPlayInterfaceController.shared.isHomeView {
+        return HomeCarLayout.favoritesSection(tokens: tokens)
+      }
+      let presets = PresetManager.shared.presets
+      let rows: [CarPlayRow] = tokens.compactMap { token in
+        switch PlayableItem(token: token) {
+        case .single(let fileName):
+          return AudioManager.shared.sound(fileName: fileName).map {
+            SoundsListTemplate.soundRow($0, idPrefix: "favorite")
+          }
+        case .allSounds:
+          return presets.first(where: \.isDefault).map {
+            PresetListTemplate.presetRow($0, idPrefix: "favorite")
+          }
+        case .preset(let id):
+          return presets.first(where: { $0.id == id }).map {
+            PresetListTemplate.presetRow($0, idPrefix: "favorite")
+          }
+        case .quickMix, .none:
+          return nil
+        }
+      }
+      return rows.isEmpty ? nil : CarPlaySection(header: String(localized: "Favorites"), rows: rows)
     }
 
     /// The current mix (single sound, Quick Mix or a preset), or the most recent preset when

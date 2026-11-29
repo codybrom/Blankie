@@ -106,7 +106,8 @@ import os
       guard let interfaceController = currentInterfaceController else { return }
       let template = TimerOptionsTemplate.createTemplate()
       currentTimerTemplate = template
-      interfaceController.pushTemplate(template, animated: true, completion: nil)
+      interfaceController.pushTemplate(
+        template, animated: true, completion: Self.logFailure(of: "show timer options"))
     }
 
     /// Pop the timer picker after a duration is chosen or the timer is canceled.
@@ -114,7 +115,8 @@ import os
     func popTimerOptions() {
       guard let interfaceController = currentInterfaceController else { return }
       currentTimerTemplate = nil
-      interfaceController.popTemplate(animated: true, completion: nil)
+      interfaceController.popTemplate(
+        animated: true, completion: Self.logFailure(of: "close timer options"))
     }
 
     /// Composes a "timer with a clock badge" glyph (SF Symbols has no
