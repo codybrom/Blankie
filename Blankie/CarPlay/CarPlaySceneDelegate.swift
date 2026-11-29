@@ -54,17 +54,6 @@ import os
       CarPlayInterfaceController.shared.disconnect()
     }
 
-    /// A `blankie://` link aimed at the car. Its only page (Highlights) is on the
-    /// phone, so it opens there next time the app is in front.
-    func scene(_ scene: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
-      for context in urlContexts where context.url.scheme == "blankie" {
-        Logger.carPlay.debug("CarPlay: Opening \(context.url.absoluteString, privacy: .public)")
-        if context.url.host() == "highlights" {
-          AppState.shared.showingSettingsHighlightsPage = true
-        }
-      }
-    }
-
     func contentStyleDidChange(_ contentStyle: UIUserInterfaceStyle) {
       applyCarContentStyle(contentStyle)
     }
