@@ -66,6 +66,15 @@ enum Highlights {
     releases.flatMap { $0.items.flatMap { [$0.title, $0.detail] } }
   }
 
+  /// Apple's HomeView symbol arrives in iOS 27.3. Earlier versions show a house
+  /// with a play mark instead.
+  private static var homeViewSymbol: String {
+    #if canImport(UIKit)
+      if UIImage(systemName: "homeview") != nil { return "homeview" }
+    #endif
+    return "play.house.fill"
+  }
+
   private static let items22 = [
     HighlightItem(
       systemImage: "sparkles", title: "Update Highlights",
@@ -105,6 +114,12 @@ enum Highlights {
       detail:
         "Start a favorite, Quick Mix or a single sound with a click, or play and pause from Now Playing. To add them, right-click the desktop and choose Edit Widgets.",
       platforms: [.mac]
+    ),
+    HighlightItem(
+      systemImage: homeViewSymbol, title: "Blankie on HomeView",
+      detail:
+        "Have a new HomeView? Blankie now fully supports it through your iPhone, with your favorites, presets, sounds and Quick Mix a tap away.",
+      platforms: [.iPhone]
     ),
     HighlightItem(
       systemImage: "magnifyingglass", title: "A Library with tabs and search",
