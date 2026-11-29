@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.0] - Unreleased
 
-Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new Highlights page in Settings.
+Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new What's New page in Settings.
 
 **New license:** Starting with 2.2, Blankie's source code is licensed under the GPL (version 3 or later). Some earlier versions of Blankie were released under the MIT License. See the license bundled with the app for details.
 
@@ -20,10 +20,10 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
   - **Still when you want it to be** - With Reduce Motion on, the visual holds still until you move it yourself.
 - **Search the Library (iPhone)** - A new **Search** tab finds any preset, Kaleidoscope or sound by name.
 - **Start a mix from any sound** - Playing one sound on its own? Tap **+** to add another and hear them together. Save it as a preset, or let it go.
-- **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Bass** or **Old Radio**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share.
-- **Highlights** - Each update's highlights now live in **Settings → Highlights**, and a dot on the Settings button points you there when there's something you haven't read. If Blankie is set to another language, the notes are translated on your device. You can also open the page from a `blankie://highlights` link.
-- **Translate the software license** - When Blankie runs in another language, **About → Software License** has a **Translate** button that shows Apple's translation next to the English text.
-- **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie.
+- **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Bass** or **Old Radio**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share. Thanks to **Delphi** for the idea.
+- **What's New** - Each update's highlights now live in **Settings → What's New**, and a card at the top of the Library points you there after an update. On the Mac, it's also in **Blankie → What's New**. You can open the page from a `blankie://whatsnew` link too.
+- **On-device translation** - What's New and the software license (**About → Software License**) are written in English. If Blankie is set to a language other than English, Apple's translation on your device can show them in your language (where available).
+- **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie. Thanks to **ke0pci** and **rosenkrieger** for the idea.
 - **A small Favorites widget** - The Favorites widget now comes in a small size that holds up to four of your favorites.
 - **Favorite from the Lock Screen (iOS 27)** - Now Playing on the Lock Screen has a **Favorite** button for the preset or sound that's playing.
 - **Ask Siri for a sound (iOS 27)** - Siri can find and play Blankie's sounds, Kaleidoscopes and presets when you ask for them by name, and can add what's playing to your favorites.
@@ -42,6 +42,7 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
 ### Fixed
 
 - Tapping Pause on a widget after Blankie was force-quit no longer starts playback.
+- Choosing a sound or preset in Spotlight plays it, instead of only opening Blankie.
 - First-run setup and the sound credits in About now sort sounds by the names you see.
 - Importing a custom sound that runs for hours no longer crashes Blankie on iPhone and iPad, and long imports finish much faster, with a progress bar and a Cancel button. Large MP3 and AAC files now keep their original audio instead of being converted again.
 - Previewing a sound in its editor while it's playing on its own page plays it again, instead of showing Stop with nothing to hear. The sound also stays highlighted in the sidebar while the preview plays.

@@ -85,6 +85,10 @@ import SwiftUI
         } label: {
           Text("About Blankie")
         }
+        Button("What’s New") {
+          appState.showingWhatsNew = true
+          openWindow(id: "main")
+        }
       }
 
       CommandGroup(replacing: .newItem) {

@@ -44,8 +44,8 @@ struct SettingsView: View {
   #if os(iOS)
     @State private var showingAppIconPicker = false
   #endif
-  /// Holds the sub-page flags, app-level so About Blankie in the menu bar and
-  /// `blankie://highlights` can open straight to their pages.
+  /// Holds the sub-page flags, app-level so About Blankie in the menu bar can open
+  /// straight to its page.
   @ObservedObject private var appState = AppState.shared
   #if os(macOS)
     @State private var showingRestartAlert = false
@@ -68,31 +68,15 @@ struct SettingsView: View {
     }
   }
 
-  private var highlightsRowLabel: some View {
-    HStack {
-      Label {
-        Text("Highlights")
-          .foregroundColor(.primary)
-      } icon: {
-        Image(systemName: "sparkles")
-          .symbolRenderingMode(.hierarchical)
-          .foregroundColor(globalSettings.customAccentColor ?? .accentColor)
-      }
-      Spacer()
-      if Highlights.hasUnseen {
-        newBadge
-      }
+  private var whatsNewRowLabel: some View {
+    Label {
+      Text("What’s New")
+        .foregroundColor(.primary)
+    } icon: {
+      Image(systemName: "sparkles")
+        .symbolRenderingMode(.hierarchical)
+        .foregroundColor(globalSettings.customAccentColor ?? .accentColor)
     }
-  }
-
-  private var newBadge: some View {
-    Text("New")
-      .font(.caption2.weight(.semibold))
-      .textCase(.uppercase)
-      .foregroundColor(.white)
-      .padding(.horizontal, 6)
-      .padding(.vertical, 2)
-      .background(Capsule().fill(globalSettings.customAccentColor ?? .accentColor))
   }
 
   private var overriddenByPresetBadge: some View {
@@ -136,37 +120,18 @@ struct SettingsView: View {
         #endif
       }
       #if os(macOS)
-        .sheet(isPresented: $appState.showingSettingsHighlightsPage) {
-          NavigationStack {
-            HighlightsView()
-            .toolbar {
-              ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { appState.showingSettingsHighlightsPage = false }
-              }
-            }
-          }
-          .frame(minWidth: 400, idealWidth: 500, minHeight: 300, idealHeight: 480)
-        }
         // Reset after the pane is gone so it doesn't flash the root mid-fade.
         .onDisappear {
           appState.showingSettingsAboutPage = false
           appState.showingSettingsManageSoundsPage = false
-          appState.showingSettingsHighlightsPage = false
         }
       #endif
     } else {
       NavigationStack {
         settingsForm
-          #if !os(macOS)
-            .navigationDestination(isPresented: $appState.showingSettingsHighlightsPage) {
-              HighlightsView()
-            }
-          #endif
       }
       #if os(macOS)
         .frame(width: 500, height: 640)
-      #else
-        .onDisappear { appState.showingSettingsHighlightsPage = false }
       #endif
     }
   }
@@ -345,10 +310,11 @@ struct SettingsView: View {
 
         #if os(macOS)
           Button {
-            appState.showingSettingsHighlightsPage = true
+            appState.showingWhatsNew = true
           } label: {
             HStack {
-              highlightsRowLabel
+              whatsNewRowLabel
+              Spacer()
               Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
@@ -359,9 +325,9 @@ struct SettingsView: View {
           .formRowButtonStyle()
         #else
           NavigationLink {
-            HighlightsView()
+            WhatsNewView()
           } label: {
-            highlightsRowLabel
+            whatsNewRowLabel
           }
         #endif
 

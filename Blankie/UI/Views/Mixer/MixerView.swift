@@ -52,8 +52,10 @@ private enum IPhonePage: Hashable {
     /// The mixer sheet was asked to close while an editor sat on it. It closes
     /// once that editor does, so the editor's unsaved draft isn't thrown away.
     @State private var closesMixerSheetAfterEditor = false
-    /// A Highlights link closed Now Playing or the mixer sheet. Settings opens once it's gone.
-    @State private var opensSettingsAfterDismiss = false
+    /// The What's New sheet, opened by the Library card, Settings or `blankie://whatsnew`.
+    @State private var showingWhatsNew = false
+    /// What's New closed Now Playing, the mixer sheet or Settings. It opens once that's gone.
+    @State private var opensWhatsNewAfterDismiss = false
     @State private var showingPageTimer = false
     /// iPhone Duo's cover has a vertical toolbar rail. AirPlay and Timer move onto it.
     @State private var hasToolbarRail = false
@@ -121,7 +123,7 @@ private enum IPhonePage: Hashable {
           isPresented: $showingNowPlaying,
           coversFullScreen: isLargeDevice,
           namespace: nowPlayingNamespace,
-          onDismiss: openSettingsIfWaiting
+          onDismiss: openWhatsNewIfWaiting
         ) {
           NowPlayingSheet(
             onDismiss: { showingNowPlaying = false },
@@ -156,7 +158,7 @@ private enum IPhonePage: Hashable {
       .onChange(of: showingMixerSheet) { _, showing in
         if !showing { closesMixerSheetAfterEditor = false }
       }
-      .sheet(isPresented: $showingMixerSheet, onDismiss: openSettingsIfWaiting) {
+      .sheet(isPresented: $showingMixerSheet, onDismiss: openWhatsNewIfWaiting) {
         mixerSheet
           .presentationSizing(.page)
           .presentationDragIndicator(.hidden)
@@ -239,14 +241,18 @@ private enum IPhonePage: Hashable {
           Logger.ui.debug("MixerView: SoundManagementView closed")
         }
       }
-      // `blankie://highlights` opens Settings, which pushes Highlights. The initial
-      // value counts too: a link that reached CarPlay first is still waiting here.
-      .onChange(of: appState.showingSettingsHighlightsPage, initial: true) { _, showing in
-        if showing { openSettingsForHighlights() }
+      .onChange(of: appState.showingWhatsNew, initial: true) { _, requested in
+        if requested { openWhatsNew() }
       }
-      .sheet(isPresented: $showingSettings) {
+      .sheet(isPresented: $showingSettings, onDismiss: openWhatsNewIfWaiting) {
         SettingsView()
           .presentationSizing(.page)
+      }
+      .sheet(isPresented: $showingWhatsNew) {
+        NavigationStack {
+          WhatsNewView(onContinue: { showingWhatsNew = false })
+        }
+        .presentationSizing(.page)
       }
       // Quick Mix always lands on its mixer, including when started from a
       // widget, CarPlay or Siri.
@@ -265,27 +271,29 @@ private enum IPhonePage: Hashable {
         || showingNewPresetConfirmation || showingAddSound || showingSaveMix
     }
 
-    /// Settings can't present over another sheet. Now Playing and the mixer sheet close
-    /// first. With an editor, Save Mix (Now Playing hosts its own) or Manage Sounds open,
-    /// the link is dropped so it can't push Highlights later.
-    private func openSettingsForHighlights() {
-      if showingSettings { return }
-      if editorIsOpen || audioManager.isSavingUnsavedMix || showingSoundManagement {
-        appState.showingSettingsHighlightsPage = false
-      } else if showingNowPlaying || showingMixerSheet {
-        opensSettingsAfterDismiss = true
+    /// Now Playing, the mixer sheet and Settings close first. With an editor, Save Mix or
+    /// Manage Sounds open, the request is dropped so it can't pop up later.
+    private func openWhatsNew() {
+      appState.showingWhatsNew = false
+      if showingWhatsNew || editorIsOpen || audioManager.isSavingUnsavedMix
+        || showingSoundManagement
+      {
+        return
+      } else if showingNowPlaying || showingMixerSheet || showingSettings {
+        opensWhatsNewAfterDismiss = true
         showingNowPlaying = false
         showingMixerSheet = false
+        showingSettings = false
       } else {
-        showingSettings = true
+        showingWhatsNew = true
       }
     }
 
-    /// The second half of `openSettingsForHighlights`, once the sheet it closed is gone.
-    private func openSettingsIfWaiting() {
-      guard opensSettingsAfterDismiss else { return }
-      opensSettingsAfterDismiss = false
-      showingSettings = true
+    /// The second half of `openWhatsNew`, once the sheet it closed is gone.
+    private func openWhatsNewIfWaiting() {
+      guard opensWhatsNewAfterDismiss else { return }
+      opensWhatsNewAfterDismiss = false
+      showingWhatsNew = true
     }
 
     /// Closes the mixer sheet from code (a layout change, single sound, Quick Mix),

@@ -24,6 +24,12 @@
         ContentView(showingShortcuts: $showingShortcuts)
       }
       .unsavedMixPrompt()
+      .sheet(isPresented: $appState.showingWhatsNew) {
+        NavigationStack {
+          WhatsNewView(onContinue: { appState.showingWhatsNew = false })
+        }
+        .frame(minWidth: 400, idealWidth: 500, minHeight: 300, idealHeight: 560)
+      }
       // A Kaleidoscope filling the screen puts the sidebar away, then brings it back.
       .onChange(of: appState.kaleidoscopeFullScreen) { _, isFullScreen in
         if isFullScreen {
