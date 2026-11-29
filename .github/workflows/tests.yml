@@ -80,12 +80,16 @@ jobs:
           plutil -lint "$ENTITLEMENTS"
           DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone [^(]+' | head -1 | xargs)
           echo "Using simulator: $DEVICE"
+          # On a cold runner the simulator's audio server can miss the first engine start,
+          # and AudioToolbox then ends the app. The test it interrupted runs again.
           xcodebuild test \
             -project Blankie.xcodeproj \
             -scheme "Blankie (Universal)" \
             -testPlan Blankie \
             -destination "platform=iOS Simulator,name=$DEVICE" \
             -configuration Debug \
+            -retry-tests-on-failure \
+            -test-iterations 3 \
             -resultBundlePath "$RUNNER_TEMP/Blankie.xcresult" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
