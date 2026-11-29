@@ -13,7 +13,16 @@
 import Foundation
 import Testing
 
-@Suite struct CarPlayGuardrailTests {
+// A physical device can't reach the checkout these tests read, so they run on the
+// Simulator and the Mac.
+#if os(iOS) && !targetEnvironment(simulator)
+  nonisolated private let canReadSources = false
+#else
+  nonisolated private let canReadSources = true
+#endif
+
+@Suite(.enabled(if: canReadSources, "Reads the source checkout, which a device can't reach"))
+struct CarPlayGuardrailTests {
   /// Every Swift file under Blankie/CarPlay, keyed by its path from that folder.
   private static let sources: [String: String] = {
     let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

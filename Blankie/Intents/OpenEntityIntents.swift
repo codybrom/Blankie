@@ -19,6 +19,11 @@ struct OpenSoundIntent: OpenIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     Logger.intents.notice("Intents: Opening sound \(target.id, privacy: .public)")
+    await AppSetup.ensureManagersReadyForIntents()
+    // Saved shortcuts can still name a sound set to play only inside presets.
+    if let sound = AudioManager.shared.sound(fileName: target.id), sound.isPresetUseOnly {
+      throw BlankieIntentError.presetUseOnly(sound.localizedTitle)
+    }
     try await PlayableItemPlayer.play(token: PlayableItem.single(fileName: target.id).token)
     return .result()
   }

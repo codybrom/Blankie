@@ -163,11 +163,12 @@
     func values(for search: AudioSearch) async throws -> [AmbientSoundEntity] {
       await AppSetup.ensureManagersReadyForIntents()
       let playable = AudioManager.shared.sounds.filter { !$0.isPresetUseOnly }
-      Logger.intents.notice("Intents: Siri sound search \(String(describing: search.criteria), privacy: .public)")
       switch search.criteria {
       case .searchQuery(let query):
-        return playable.filter { $0.localizedTitle.localizedCaseInsensitiveContains(query) }
-          .map(AmbientSoundEntity.init)
+        let matches = playable.filter { $0.localizedTitle.localizedCaseInsensitiveContains(query) }
+        Logger.intents.notice(
+          "Intents: Siri sound search matched \(matches.count) for \(query, privacy: .private)")
+        return matches.map(AmbientSoundEntity.init)
       case .unspecified:
         // Starred sounds, in the user's order.
         return GlobalSettings.shared.starredItems.compactMap { token in
@@ -187,12 +188,14 @@
     @MainActor
     func values(for search: AudioSearch) async throws -> [MixPlaylistEntity] {
       await AppSetup.ensureManagersReadyForIntents()
-      Logger.intents.notice("Intents: Siri mix search \(String(describing: search.criteria), privacy: .public)")
       switch search.criteria {
       case .searchQuery(let query):
-        return AudioSchemaCatalog.allPlaylists().filter {
+        let matches = AudioSchemaCatalog.allPlaylists().filter {
           $0.title.localizedCaseInsensitiveContains(query)
         }
+        Logger.intents.notice(
+          "Intents: Siri mix search matched \(matches.count) for \(query, privacy: .private)")
+        return matches
       case .unspecified:
         // Starred mixes in the user's order, then the current one.
         var tokens = GlobalSettings.shared.starredItems

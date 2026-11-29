@@ -81,7 +81,10 @@ jobs:
           DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone [^(]+' | head -1 | xargs)
           echo "Using simulator: $DEVICE"
           # On a cold runner the simulator's audio server can miss the first engine start,
-          # and AudioToolbox then ends the app. The test it interrupted runs again.
+          # and AudioToolbox then ends the app. Booting before the build gives the audio
+          # server time to settle.
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
           xcodebuild test \
             -project Blankie.xcodeproj \
             -scheme "Blankie (Universal)" \
