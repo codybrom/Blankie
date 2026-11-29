@@ -6,6 +6,7 @@
 //
 
 import AppIntents
+import os
 
 /// Plays a favorited item from a widget tap. Takes a plain `starredItems` token
 /// from the cached `WidgetSnapshot`, so the widget never queries the managers.
@@ -57,6 +58,7 @@ struct WidgetPlayFavoriteIntent: AppIntent, AudioPlaybackIntent {
 enum PlayableItemPlayer {
   static func play(token: String) async throws {
     await AppSetup.ensureManagersReadyForIntents()
+    Logger.intents.notice("Intents: Playing \(token, privacy: .public)")
     let audio = AudioManager.shared
     if token == audio.currentFavoriteToken {
       audio.setGlobalPlaybackState(true)

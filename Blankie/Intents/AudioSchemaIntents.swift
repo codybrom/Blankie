@@ -11,6 +11,7 @@
 #if canImport(MediaIntents)
   import AppIntents
   import MediaIntents
+  import os
 
   // MARK: - Entities
 
@@ -162,6 +163,7 @@
     func values(for search: AudioSearch) async throws -> [AmbientSoundEntity] {
       await AppSetup.ensureManagersReadyForIntents()
       let playable = AudioManager.shared.sounds.filter { !$0.isPresetUseOnly }
+      Logger.intents.notice("Intents: Siri sound search \(String(describing: search.criteria), privacy: .public)")
       switch search.criteria {
       case .searchQuery(let query):
         return playable.filter { $0.localizedTitle.localizedCaseInsensitiveContains(query) }
@@ -185,6 +187,7 @@
     @MainActor
     func values(for search: AudioSearch) async throws -> [MixPlaylistEntity] {
       await AppSetup.ensureManagersReadyForIntents()
+      Logger.intents.notice("Intents: Siri mix search \(String(describing: search.criteria), privacy: .public)")
       switch search.criteria {
       case .searchQuery(let query):
         return AudioSchemaCatalog.allPlaylists().filter {
