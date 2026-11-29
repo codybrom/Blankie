@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.2.0] - Unreleased
 
-Blankie 2.2 adds Kaleidoscopes, a new kind of sound that Blankie creates live, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new Highlights page in Settings.
+Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new Highlights page in Settings.
 
 **New license:** Starting with 2.2, Blankie's source code is licensed under the GPL (version 3 or later). Some earlier versions of Blankie were released under the MIT License. See the license bundled with the app for details.
 
