@@ -103,20 +103,18 @@ import os
     /// Push the timer duration picker onto the Now Playing screen.
     @MainActor
     func showTimerOptions() {
-      guard let interfaceController = currentInterfaceController else { return }
+      guard let navigator else { return }
       let template = TimerOptionsTemplate.createTemplate()
       currentTimerTemplate = template
-      interfaceController.pushTemplate(
-        template, animated: true, completion: Self.logFailure(of: "show timer options"))
+      navigator.push(template, action: "show timer options")
     }
 
     /// Pop the timer picker after a duration is chosen or the timer is canceled.
     @MainActor
     func popTimerOptions() {
-      guard let interfaceController = currentInterfaceController else { return }
+      guard let navigator else { return }
       currentTimerTemplate = nil
-      interfaceController.popTemplate(
-        animated: true, completion: Self.logFailure(of: "close timer options"))
+      navigator.popTop(action: "close timer options")
     }
 
     /// Composes a "timer with a clock badge" glyph (SF Symbols has no

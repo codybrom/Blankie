@@ -15,6 +15,12 @@ import os
   enum SoundsListTemplate {
     @MainActor private static var updater = CarPlayListUpdater()
 
+    /// Rebuilds every row on the next update, for a host change (HomeView to car).
+    @MainActor
+    static func resetRows() {
+      updater = CarPlayListUpdater()
+    }
+
     @MainActor
     static func createTemplate() -> CPListTemplate {
       let template = CPListTemplate(

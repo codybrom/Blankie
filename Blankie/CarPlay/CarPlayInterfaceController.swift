@@ -20,12 +20,14 @@ import os
     static let shared = CarPlayInterfaceController()
 
     @Published private(set) var isConnected = false
-    /// Whether the host is Apple HomeView rather than a car: no car audio output and
-    /// no screen size.
+    /// Whether the scene shows on a car or HomeView. A disconnected controller reads as
+    /// a car, the layout the phone keeps no special state for.
+    private(set) var host: CarPlayHost = .car
     /// HomeView sizes rows by section, so its lists skip letter sections.
-    private(set) var isHomeView = false
+    var isHomeView: Bool { host == .homeView }
     private var routeObserver: NSObjectProtocol?
-    private var interfaceController: CPInterfaceController?
+    /// Changes CarPlay's templates. Set while connected.
+    private(set) var navigator: CarPlayNavigator?
     private var cancellables = Set<AnyCancellable>()
     private var timerActiveObservation: Task<Void, Never>?
     private var quickMixObservation: Task<Void, Never>?
@@ -40,16 +42,12 @@ import os
     private var homeTemplate: CPListTemplate?
     private var presetsTemplate: CPListTemplate?
     /// The tile grid in a car, or the tile shelf on HomeView.
-    private var quickMixTemplate: CPTemplate?
+    private var quickMixTab: QuickMixTab?
     private var soundsTemplate: CPListTemplate?
     var currentEditTemplate: CPListTemplate?
     /// The preset the open edit stack was built for.
     var currentEditPresetID: UUID?
     var currentTimerTemplate: CPListTemplate?
-
-    var currentInterfaceController: CPInterfaceController? {
-      return interfaceController
-    }
 
     var quickMixSoundFileNames: [String] {
       return GlobalSettings.shared.quickMixSoundFileNames
@@ -58,7 +56,7 @@ import os
     /// The car display's pixel scale, for rendering template images at the right
     /// resolution. Falls back to 2x before the interface controller connects.
     var carDisplayScale: CGFloat {
-      interfaceController?.carTraitCollection.displayScale ?? 2
+      navigator?.displayScale ?? 2
     }
 
     override private init() {
@@ -68,10 +66,10 @@ import os
     }
 
     @MainActor
-    func setInterfaceController(_ controller: CPInterfaceController, isHomeView: Bool) {
+    func setInterfaceController(_ controller: CPInterfaceController, host: CarPlayHost) {
       Logger.carPlay.debug("CarPlay: Setting interface controller...")
-      interfaceController = controller
-      self.isHomeView = isHomeView
+      navigator = CarPlayNavigator(controller: controller)
+      self.host = host
       isConnected = true
 
       // Re-register on the shared template in case this is a reconnect.
@@ -109,7 +107,7 @@ import os
       )
     }
 
-    /// Rebuilds with the car layout if a scene taken for HomeView turns out to have a
+    /// Switches to the car layout if a scene taken for HomeView turns out to have a
     /// car output (HomeView plays over AirPlay and never has one). Returns whether it did.
     @MainActor
     @discardableResult
@@ -118,10 +116,37 @@ import os
         return false
       }
       Logger.carPlay.notice("CarPlay: Car audio output appeared, switching to the car layout")
-      isHomeView = false
+      host = .car
       AudioManager.shared.setCarPlayConnected(true, isHomeView: false)
-      setupTabBarInterface()
+      applyCarLayoutInPlace()
       return true
+    }
+
+    /// Moves the open interface to the car layout without replacing the root template.
+    /// A new root would drop the screens above it (Now Playing usually), while CarPlay
+    /// still lists them, so later pushes and pops fail. The lists rebuild at car sizes,
+    /// and Quick Mix's tab swaps HomeView's shelf for the car's grid.
+    @MainActor
+    private func applyCarLayoutInPlace() {
+      guard let tabBar = navigator?.rootTabBar, let carOnly = host.carOnly,
+        let homeTemplate, let presetsTemplate, let soundsTemplate
+      else {
+        setupTabBarInterface()
+        return
+      }
+
+      CarPlayArtwork.reset()
+      HomeListTemplate.resetRows(of: homeTemplate)
+      PresetListTemplate.resetRows()
+      SoundsListTemplate.resetRows()
+      HomeListTemplate.updateTemplate(homeTemplate)
+      PresetListTemplate.updateTemplate(presetsTemplate)
+      SoundsListTemplate.updateTemplate(soundsTemplate)
+      setupNowPlayingTemplate()
+
+      let grid = QuickMixGridTemplate.createTemplate(carOnly)
+      quickMixTab = .grid(grid, carOnly)
+      tabBar.updateTemplates([homeTemplate, presetsTemplate, soundsTemplate, grid])
     }
 
     @MainActor
@@ -130,13 +155,13 @@ import os
       routeObserver = nil
       CPNowPlayingTemplate.shared.remove(self)
       currentTimerTemplate = nil
-      interfaceController = nil
+      navigator = nil
       isConnected = false
 
       // Drop the templates so the observers stop rebuilding them on the phone.
       homeTemplate = nil
       presetsTemplate = nil
-      quickMixTemplate = nil
+      quickMixTab = nil
       soundsTemplate = nil
       currentEditTemplate = nil
       currentEditPresetID = nil
@@ -145,7 +170,7 @@ import os
       // Leaving Blankie on HomeView keeps its AirPlay stream, so the mix plays on. If
       // that stream drops, the route change pauses as for any lost speaker.
       let wasHomeView = isHomeView
-      isHomeView = false
+      host = .car
       if !wasHomeView {
         // After a car disconnects the only route left is the phone, where audio must
         // not resume. Pause first so exitQuickMix's restore loop can't start sounds there.
@@ -203,44 +228,27 @@ import os
 
     @MainActor
     private func setupTabBarInterface() {
-      guard let interfaceController = interfaceController else { return }
+      guard let navigator, navigator.rootTabBar == nil else { return }
 
-      homeTemplate = HomeListTemplate.createTemplate()
-      presetsTemplate = PresetListTemplate.createTemplate()
-      quickMixTemplate =
-        isHomeView
-        ? QuickMixShelfTemplate.createTemplate() : QuickMixGridTemplate.createTemplate()
-      soundsTemplate = SoundsListTemplate.createTemplate()
-
-      guard let homeTemplate = homeTemplate,
-        let presetsTemplate = presetsTemplate,
-        let quickMixTemplate = quickMixTemplate,
-        let soundsTemplate = soundsTemplate
-      else {
-        Logger.carPlay.error("CarPlay: Failed to create one or more templates")
-        return
-      }
+      let homeTemplate = HomeListTemplate.createTemplate()
+      let presetsTemplate = PresetListTemplate.createTemplate()
+      let soundsTemplate = SoundsListTemplate.createTemplate()
+      let quickMixTab: QuickMixTab =
+        if let carOnly = host.carOnly {
+          .grid(QuickMixGridTemplate.createTemplate(carOnly), carOnly)
+        } else {
+          .shelf(QuickMixShelfTemplate.createTemplate())
+        }
+      self.homeTemplate = homeTemplate
+      self.presetsTemplate = presetsTemplate
+      self.soundsTemplate = soundsTemplate
+      self.quickMixTab = quickMixTab
 
       setupNowPlayingTemplate()
-
-      let tabBar = CPTabBarTemplate(templates: [
-        homeTemplate,
-        presetsTemplate,
-        soundsTemplate,
-        quickMixTemplate,
-      ])
-
-      interfaceController.setRootTemplate(
-        tabBar, animated: true,
-        completion: { success, error in
-          if success {
-            Logger.carPlay.debug("CarPlay: Successfully set tab bar interface")
-          } else {
-            Logger.carPlay.error(
-              "CarPlay: Failed to set tab bar interface: \(error?.localizedDescription ?? "unknown error", privacy: .public)"
-            )
-          }
-        })
+      navigator.setRoot(
+        CPTabBarTemplate(templates: [
+          homeTemplate, presetsTemplate, soundsTemplate, quickMixTab.template,
+        ]))
     }
 
     // MARK: - Template Updates
@@ -258,10 +266,10 @@ import os
     }
 
     func updateQuickMixTemplate() {
-      if let grid = quickMixTemplate as? CPGridTemplate {
-        QuickMixGridTemplate.updateTemplate(grid)
-      } else if let shelf = quickMixTemplate as? CPListTemplate {
-        QuickMixShelfTemplate.updateTemplate(shelf)
+      switch quickMixTab {
+      case .grid(let grid, let carOnly): QuickMixGridTemplate.updateTemplate(grid, carOnly)
+      case .shelf(let shelf): QuickMixShelfTemplate.updateTemplate(shelf)
+      case nil: break
       }
     }
 
@@ -283,9 +291,9 @@ import os
     /// Rebuilds the CarPlay interface if needed (for example, after the app becomes active).
     @MainActor
     func reinitializeIfNeeded() {
-      guard isConnected, let interfaceController = interfaceController else { return }
+      guard isConnected, let navigator else { return }
 
-      if interfaceController.rootTemplate is CPTabBarTemplate {
+      if navigator.rootTabBar != nil {
         updateAllTemplates()
       } else {
         Logger.carPlay.debug("CarPlay: Root template is not tab bar, reinitializing interface...")
@@ -311,24 +319,8 @@ import os
     /// allows (full screen only follows a new playback start).
     @MainActor
     func showNowPlaying() {
-      guard let interfaceController,
-        interfaceController.topTemplate !== CPNowPlayingTemplate.shared
-      else { return }
-      interfaceController.pushTemplate(
-        CPNowPlayingTemplate.shared, animated: true,
-        completion: Self.logFailure(of: "show Now Playing"))
-    }
-
-    /// A completion that logs a failed template change. CarPlay raises an exception
-    /// when a change fails and no completion was passed.
-    nonisolated static func logFailure(of action: String) -> @Sendable (Bool, (any Error)?) -> Void
-    {
-      { success, error in
-        guard !success else { return }
-        Logger.carPlay.error(
-          "CarPlay: Failed to \(action, privacy: .public): \(error?.localizedDescription ?? "unknown error", privacy: .public)"
-        )
-      }
+      guard let navigator, navigator.topTemplate !== CPNowPlayingTemplate.shared else { return }
+      navigator.push(CPNowPlayingTemplate.shared, action: "show Now Playing")
     }
 
     @MainActor
@@ -454,6 +446,19 @@ import os
       // Tapping it opens the timer picker to set, restart, or cancel.
       Task { @MainActor in
         showTimerOptions()
+      }
+    }
+  }
+
+  /// The Quick Mix tab: the car's grid, which needs proof of a car, or HomeView's shelf.
+  private enum QuickMixTab {
+    case grid(CPGridTemplate, CarOnly)
+    case shelf(CPListTemplate)
+
+    var template: CPTemplate {
+      switch self {
+      case .grid(let grid, _): grid
+      case .shelf(let shelf): shelf
       }
     }
   }

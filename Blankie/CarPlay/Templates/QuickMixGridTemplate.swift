@@ -13,7 +13,9 @@ import os
   import SwiftUI
 
   enum QuickMixGridTemplate {
-    static func createTemplate() -> CPGridTemplate {
+    /// The car's Quick Mix grid. HomeView drops the connection when a grid button's
+    /// image changes, so it gets QuickMixShelfTemplate, and the grid needs proof of a car.
+    static func createTemplate(_: CarOnly) -> CPGridTemplate {
       let gridButtons = createGridButtons()
 
       let template = CPGridTemplate(
@@ -26,30 +28,23 @@ import os
       return template
     }
 
-    /// The buttons on screen, in order, with the sound each plays and what it last showed.
-    @MainActor private static var shownButtons:
-      [(fileName: String, button: CPGridButton, state: String)] = []
+    /// The tiles on screen, in order: the sound each plays and what it shows.
+    @MainActor private static var shownButtons: [(fileName: String, state: String)] = []
 
-    static func updateTemplate(_ template: CPGridTemplate) {
+    static func updateTemplate(_ template: CPGridTemplate, _: CarOnly) {
       guard !AudioManager.shared.sounds.isEmpty else {
         Logger.carPlay.debug("QuickMixGridTemplate: No sounds loaded yet")
         return
       }
 
-      // Same sounds in the same order: keep the buttons and update changed tiles in
-      // place. (HomeView 27.2 can't update grid buttons, so it gets QuickMixShelfTemplate.)
+      // Any change replaces the buttons. CarPlay (iOS 27.2) takes an in-place
+      // `updateImage` but doesn't redraw the tile, so a playing sound never lights up.
       let sounds = quickMixSounds()
-      if sounds.map(\.fileName) == shownButtons.map(\.fileName) {
-        for (index, sound) in sounds.enumerated() {
-          let state = buttonState(sound)
-          guard state != shownButtons[index].state else { continue }
-          let button = shownButtons[index].button
-          button.updateImage(getButtonImage(for: sound, isPlaying: isQuickMixPlaying(sound)))
-          button.updateTitleVariants([sound.localizedTitle])
-          shownButtons[index].state = state
-        }
-        return
-      }
+      let states = sounds.map { (fileName: $0.fileName, state: buttonState($0)) }
+      guard
+        states.map(\.fileName) != shownButtons.map(\.fileName)
+          || states.map(\.state) != shownButtons.map(\.state)
+      else { return }
 
       template.updateGridButtons(createGridButtons())
     }
@@ -65,10 +60,9 @@ import os
     }
 
     private static func createGridButtons() -> [CPGridButton] {
-      shownButtons = quickMixSounds().map {
-        (fileName: $0.fileName, button: createGridButton(for: $0), state: buttonState($0))
-      }
-      return shownButtons.map(\.button)
+      let sounds = quickMixSounds()
+      shownButtons = sounds.map { (fileName: $0.fileName, state: buttonState($0)) }
+      return sounds.map(createGridButton)
     }
 
     private static func buttonState(_ sound: Sound) -> String {

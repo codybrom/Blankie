@@ -16,7 +16,7 @@ import os
   /// mix (or the most recent preset) where the host has no mini player to show it.
   enum HomeListTemplate {
     @MainActor private static var updater = CarPlayListUpdater()
-    @MainActor private static var showsEditButton: Bool?
+    @MainActor private static var editButton: CPBarButton?
 
     @MainActor
     static func createTemplate() -> CPListTemplate {
@@ -32,10 +32,20 @@ import os
       ]
 
       updater = CarPlayListUpdater()
-      showsEditButton = nil
+      editButton = nil
       HomeCarLayout.reset()
       updateTemplate(template)
       return template
+    }
+
+    /// Rebuilds every row on the next update and drops HomeView's toolbar, for a host
+    /// change (HomeView to car).
+    @MainActor
+    static func resetRows(of template: CPListTemplate) {
+      updater = CarPlayListUpdater()
+      editButton = nil
+      HomeCarLayout.reset()
+      template.clearTrailingBarButtonsInCar()
     }
 
     @MainActor
@@ -54,8 +64,7 @@ import os
       let isHomeView = CarPlayInterfaceController.shared.isHomeView
       var hasMiniPlayer = false
       if #available(iOS 27.0, *) { hasMiniPlayer = !isHomeView }
-      if hasMiniPlayer, let favorites = favoritesSection(tokens: GlobalSettings.shared.starredItems)
-      {
+      if hasMiniPlayer, let favorites = favoritesSection() {
         updater.apply([favorites], to: template)
         return
       }
@@ -64,13 +73,14 @@ import os
 
       var sections: [CarPlaySection] = []
       if let nowPlaying = nowPlayingSection() { sections.append(nowPlaying) }
-      if let favorites = favoritesSection(tokens: favoriteTokens()) { sections.append(favorites) }
+      if let favorites = favoritesSection() { sections.append(favorites) }
       updater.apply(sections, to: template)
     }
 
     /// Starred presets and sounds in their starred order: tiles on HomeView, rows in a car.
     @MainActor
-    private static func favoritesSection(tokens: [String]) -> CarPlaySection? {
+    private static func favoritesSection() -> CarPlaySection? {
+      let tokens = GlobalSettings.shared.starredItems
       if CarPlayInterfaceController.shared.isHomeView {
         return HomeCarLayout.favoritesSection(tokens: tokens)
       }
@@ -123,51 +133,37 @@ import os
 
     // MARK: - Mix actions
 
-    /// Edit sounds (while a preset is live) and Sleep Timer in the toolbar. HomeView
-    /// ignores the Now Playing buttons that carry these in the car, so Home has them too.
+    /// Edit sounds and Sleep Timer in the toolbar. HomeView ignores the Now Playing
+    /// buttons that carry these in the car, so Home has them too. The buttons are set
+    /// once, and Edit sounds is enabled only while a preset is live: HomeView crashes
+    /// when a redraw looks up a toolbar button the template no longer has.
     @MainActor
     private static func updateBarButtons(of template: CPListTemplate) {
-      let editsPreset =
-        AudioManager.shared.singleSound == nil && !AudioManager.shared.isQuickMix
+      let editsPreset = editsLivePreset
+      if let editButton {
+        if editButton.isEnabled != editsPreset { editButton.isEnabled = editsPreset }
+        return
+      }
+
+      let edit = CPBarButton(image: .homeViewToolbarSymbol("slider.horizontal.3")) { _ in
+        Task { @MainActor in
+          guard editsLivePreset else { return }
+          CarPlayInterfaceController.shared.showEditSoundsInterface()
+        }
+      }
+      edit.isEnabled = editsPreset
+      let timer = CPBarButton(image: .homeViewToolbarSymbol("timer")) { _ in
+        Task { @MainActor in CarPlayInterfaceController.shared.showTimerOptions() }
+      }
+      editButton = edit
+      template.setTrailingBarButtonsOnce([edit, timer])
+    }
+
+    /// Whether a preset (not Quick Mix or a single sound) is live, so it can be edited.
+    @MainActor
+    private static var editsLivePreset: Bool {
+      AudioManager.shared.singleSound == nil && !AudioManager.shared.isQuickMix
         && PresetManager.shared.currentPreset != nil
-      guard editsPreset != showsEditButton else { return }
-      showsEditButton = editsPreset
-
-      var buttons: [CPBarButton] = []
-      if editsPreset {
-        buttons.append(
-          CPBarButton(image: UIImage(systemName: "slider.horizontal.3")!) { _ in
-            Task { @MainActor in CarPlayInterfaceController.shared.showEditSoundsInterface() }
-          })
-      }
-      buttons.append(
-        CPBarButton(image: UIImage(systemName: "timer")!) { _ in
-          Task { @MainActor in CarPlayInterfaceController.shared.showTimerOptions() }
-        })
-      template.trailingNavigationBarButtons = buttons
-    }
-
-    /// Starred tokens to show, minus a first one that repeats the current item above.
-    @MainActor
-    static func favoriteTokens() -> [String] {
-      var tokens = GlobalSettings.shared.starredItems
-      if let first = tokens.first, first == liveFavoriteToken() { tokens.removeFirst() }
-      return tokens
-    }
-
-    /// The starred-items token of the item shown under Now Playing or Recent.
-    @MainActor
-    static func liveFavoriteToken() -> String? {
-      if let single = AudioManager.shared.singleSound {
-        return PlayableItem.single(fileName: single.fileName).token
-      }
-      guard !AudioManager.shared.isQuickMix, let preset = PresetManager.shared.currentPreset
-      else { return nil }
-      // The default mix shows above only when something in it is selected.
-      if preset.isDefault {
-        return AudioManager.shared.hasSelectedSounds ? GlobalSettings.allSoundsToken : nil
-      }
-      return preset.id.uuidString
     }
 
     /// The Quick Mix row. Tapping it resumes a paused mix, or opens Now Playing.

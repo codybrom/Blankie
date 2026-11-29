@@ -16,7 +16,6 @@ import os
 
   class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
 
-    private var interfaceController: CPInterfaceController?
     private weak var templateScene: CPTemplateApplicationScene?
 
     override init() {
@@ -29,7 +28,6 @@ import os
       didConnect interfaceController: CPInterfaceController
     ) {
       Logger.carPlay.debug("CarPlay: Scene delegate didConnect called!")
-      self.interfaceController = interfaceController
       templateScene = scene
       applyCarContentStyle(scene.contentStyle)
 
@@ -38,18 +36,13 @@ import os
         SpatialSessionManager.shared.endSessionForCarAudio()
       }
 
-      // Only a car has a car audio output or a real screen size. HomeView has
-      // neither (0×0, and audio on the speaker or AirPlay), so it's the default.
-      // The CarPlay Simulator also reports 0×0, so it starts as HomeView, and the
-      // controller switches to the car layout once its car output appears.
       let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
-      let screenSize = scene.carWindow.screen.bounds.size
-      let isHomeView = !outputs.contains(.carAudio) && screenSize == .zero
+      let sceneIdentifier = scene.session.persistentIdentifier
+      let host = CarPlayHost.detect(sceneIdentifier: sceneIdentifier, outputs: outputs)
       Logger.carPlay.notice(
-        "CarPlay: Host \(isHomeView ? "HomeView" : "car", privacy: .public), outputs \(outputs.map(\.rawValue).joined(separator: ","), privacy: .public), screen \(screenSize.width, privacy: .public)×\(screenSize.height, privacy: .public)"
+        "CarPlay: Host \(host == .homeView ? "HomeView" : "car", privacy: .public), scene \(sceneIdentifier, privacy: .public), outputs \(outputs.map(\.rawValue).joined(separator: ","), privacy: .public)"
       )
-      CarPlayInterfaceController.shared.setInterfaceController(
-        interfaceController, isHomeView: isHomeView)
+      CarPlayInterfaceController.shared.setInterfaceController(interfaceController, host: host)
     }
 
     func templateApplicationScene(
@@ -57,7 +50,6 @@ import os
       didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
       Logger.carPlay.debug("CarPlay: Disconnected!")
-      self.interfaceController = nil
       templateScene = nil
       CarPlayInterfaceController.shared.disconnect()
     }

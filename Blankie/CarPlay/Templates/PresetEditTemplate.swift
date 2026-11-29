@@ -13,6 +13,7 @@
   enum PresetEditTemplate {
     @MainActor private static var updater = CarPlayListUpdater()
     @MainActor private static var favoriteKey: String?
+    @MainActor private static var favoriteButton: CPBarButton?
 
     // MARK: - Main Edit Template
 
@@ -33,6 +34,7 @@
 
       updater = CarPlayListUpdater()
       favoriteKey = nil
+      favoriteButton = nil
       updateTemplate(template)
       return template
     }
@@ -59,7 +61,9 @@
     }
 
     /// A star for the preset in HomeView's toolbar, since HomeView's Now Playing has
-    /// none. Rebuilt when the star changes, from here or anywhere else.
+    /// none. The button is set once and only its image changes, from here or anywhere
+    /// else: HomeView crashes when a redraw looks up a toolbar button the template no
+    /// longer has.
     @MainActor
     private static func updateFavoriteButton(for preset: Preset, on template: CPListTemplate) {
       let token = preset.isDefault ? GlobalSettings.allSoundsToken : preset.id.uuidString
@@ -67,16 +71,22 @@
       let key = "\(token)|\(isStarred)"
       guard key != favoriteKey else { return }
       favoriteKey = key
+      let image = UIImage.homeViewToolbarSymbol(isStarred ? "star.fill" : "star")
 
-      let star = CPBarButton(image: UIImage(systemName: isStarred ? "star.fill" : "star")!) { _ in
+      if let favoriteButton {
+        favoriteButton.image = image
+        return
+      }
+      let star = CPBarButton(image: image) { _ in
         Task { @MainActor in
-          // Toggle only if the star still matches what the button showed.
-          if GlobalSettings.shared.isStarred(token) == isStarred {
+          // Toggle only if the star still matches what the button shows.
+          if let favoriteKey, favoriteKey == "\(token)|\(GlobalSettings.shared.isStarred(token))" {
             GlobalSettings.shared.toggleStarred(token)
           }
         }
       }
-      template.trailingNavigationBarButtons = [star]
+      favoriteButton = star
+      template.setTrailingBarButtonsOnce([star])
     }
 
     /// Edits apply to the live mix of the preset the stack was opened for. A tap
