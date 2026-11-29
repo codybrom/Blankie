@@ -252,7 +252,7 @@ struct NowPlayingWidget: Widget {
         #endif
     }
     .configurationDisplayName("Now Playing")
-    .description("Shows what's playing in Blankie, with a play/pause button.")
+    .description("Shows what’s playing in Blankie, with a play/pause button.")
     .supportedFamilies([.systemSmall])
   }
 }

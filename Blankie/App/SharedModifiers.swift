@@ -115,7 +115,7 @@ struct SharedAppModifiers: ViewModifier {
       )
     default:
       Text(
-        "Blankie couldn't open its library this time, so your custom sounds are unavailable for this session. Your data is safe — Blankie will try again next time you open it.",
+        "Blankie couldn’t open its library this time, so your custom sounds are unavailable for this session. Your data is safe — Blankie will try again next time you open it.",
         comment:
           "Alert message when the data store couldn't open this session; reassures the user no data was lost."
       )

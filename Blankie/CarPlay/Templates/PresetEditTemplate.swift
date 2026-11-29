@@ -94,7 +94,9 @@
     private static func soundEditRow(_ sound: Sound) -> CarPlayRow {
       let isSelected = sound.isSelected
       let percent = Double(sound.volume).formatted(.percent.precision(.fractionLength(0)))
-      let volumeText = String(localized: "\(percent) Volume")
+      let volumeText = String(
+        localized: "carplay.volumeLevel", defaultValue: "\(percent) Volume",
+        comment: "A volume level in CarPlay's Edit sounds list. The argument is a percentage.")
       let fileName = sound.fileName
 
       return CarPlayRow(
@@ -134,7 +136,9 @@
         CPListSection(items: [createTurnOffItem(for: sound)]),
         CPListSection(
           items: createVolumeItems(for: sound),
-          header: String(localized: "\(percent) Volume"),
+          header: String(
+            localized: "carplay.volumeLevel", defaultValue: "\(percent) Volume",
+            comment: "A volume level in CarPlay's Edit sounds list. The argument is a percentage."),
           sectionIndexTitle: nil),
       ])
 

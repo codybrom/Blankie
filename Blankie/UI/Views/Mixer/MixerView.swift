@@ -197,15 +197,15 @@ private enum IPhonePage: Hashable {
         }
       }
       .alert(
-        "Blankie's volume with other media is turned all the way down.",
+        "Blankie’s volume with other media is turned all the way down.",
         isPresented: $showingVolumeZeroWarning
       ) {
         Button("OK") {}
-        Button("Don't Warn Again") {
+        Button("Don’t warn again") {
           VolumeZeroWarning.suppress()
         }
       } message: {
-        Text("To change it, adjust 'Blankie Volume with Media' in Settings.")
+        Text("To change it, adjust Volume with Media in Settings.")
       }
       // A failed launch restore opens on the Library. Initial, since a CarPlay
       // or widget launch can finish loading before this view exists.
@@ -334,7 +334,7 @@ private enum IPhonePage: Hashable {
           Button("Cancel", role: .cancel) {}
           Button("Create") { showingNewPresetSheet = true }
         } message: {
-          Text("The default preset can't be edited. Start a new preset with your current sounds.")
+          Text("The default preset can’t be edited. Start a new preset with your current sounds.")
         }
         .sheet(isPresented: gated($showingNewPresetSheet, hosts)) {
           CreatePresetSheet(
@@ -932,7 +932,9 @@ private enum IPhonePage: Hashable {
               globalSettings.toggleStarred(token)
             } label: {
               Label(
-                starred ? "Unfavorite" : "Favorite",
+                starred
+                  ? String(localized: "Unfavorite")
+                  : String(localized: "favorite.action", defaultValue: "Favorite"),
                 systemImage: starred ? "star.fill" : "star")
             }
             .tint(starred ? accent : .primary)

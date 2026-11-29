@@ -26,7 +26,7 @@ import os
           comment: "CarPlay landing-tab title for the home/main screen of the app"),
         sections: [])
       template.tabImage = UIImage(systemName: "house.fill")
-      template.emptyViewTitleVariants = [String(localized: "Nothing playing yet")]
+      template.emptyViewTitleVariants = [String(localized: "Not Playing")]
       template.emptyViewSubtitleVariants = [
         String(localized: "Pick a preset or sound to get started")
       ]

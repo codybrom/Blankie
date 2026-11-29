@@ -183,7 +183,7 @@ import SwiftUI
           .padding(.horizontal)
 
           Text(
-            "Drag pins to place. Tap a pin to remove it from the spatial map. Placements aren't saved between sessions."
+            "Drag pins to place. Tap a pin to remove it from the spatial map. Placements aren’t saved between sessions."
           )
           .font(.caption)
           .foregroundColor(.secondary)

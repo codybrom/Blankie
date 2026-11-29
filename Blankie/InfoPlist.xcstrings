@@ -25,7 +25,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Sonido prediseñado de Blankie"
+            "value" : "Preajuste de Blankie"
           }
         },
         "fr" : {
@@ -49,7 +49,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie プリセット"
+            "value" : "Blankieプリセット"
           }
         },
         "ko" : {
@@ -67,7 +67,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pré-definição do Blankie"
+            "value" : "Predefinição do Blankie"
           }
         },
         "tr" : {
@@ -79,7 +79,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie 预设"
+            "value" : "Blankie预设"
           }
         }
       }
@@ -170,7 +170,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "© 2026 Cody Bromleyと貢献者。無断転載を禁じます。"
+            "value" : "© 2026 Cody Bromleyとコントリビューター。無断転載を禁じます。"
           }
         },
         "ko" : {
@@ -182,7 +182,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "© 2026 Cody Bromley i współautorzy. Wszelkie prawa zastrzeżone."
+            "value" : "© 2026 Cody Bromley i współautorzy. Wszelkie prawa zastrzeżone."
           }
         },
         "pt-PT" : {
@@ -200,7 +200,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "© 2026 Cody Bromley 和贡献者。保留所有权利。"
+            "value" : "© 2026 Cody Bromley和贡献者。保留所有权利。"
           }
         }
       }
@@ -212,13 +212,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie zeigt Ihre aktuelle Hörrichtung im Spatial Mix anhand der Kopfposition Ihrer Kopfhörer an."
+            "value" : "Blankie zeigt Ihre aktuelle Hörrichtung im 3D-Mix anhand der Kopfposition Ihrer Kopfhörer an."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Blankie shows your live listening direction in the Spatial Mix using your headphones' head position."
+            "value" : "Blankie shows your live listening direction in the Spatial Mix using your headphones’ head position."
           }
         },
         "en-GB" : {
@@ -236,19 +236,19 @@
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie affiche votre direction d’écoute en direct dans le Spatial Mix à partir de la position de votre tête détectée par vos écouteurs."
+            "value" : "Blankie affiche votre direction d’écoute en direct dans le Mix spatial à partir de la position de votre tête détectée par vos écouteurs."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "A Blankie a fejhallgatód fejpozíciója alapján mutatja az aktuális hallgatási irányodat a Spatial Mixben."
+            "value" : "A Blankie a Térbeli mixben valós időben mutatja a hallgatási irányodat a fejhallgatód által érzékelt fejhelyzet alapján."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie mostra la tua direzione di ascolto in tempo reale nello Spatial Mix usando la posizione della testa rilevata dalle cuffie."
+            "value" : "Blankie mostra in tempo reale la tua direzione di ascolto nel Mix spaziale usando la posizione della testa rilevata dalle cuffie."
           }
         },
         "ja" : {
@@ -260,31 +260,31 @@
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie는 헤드폰으로 감지한 머리 위치를 사용해 Spatial Mix에서 실시간 청취 방향을 표시합니다."
+            "value" : "Blankie는 헤드폰으로 감지한 머리 위치를 사용해 공간 믹스에서 실시간 청취 방향을 표시합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie pokazuje twój bieżący kierunek słuchania w Spatial Mix na podstawie pozycji głowy wykrywanej przez słuchawki."
+            "value" : "Blankie pokazuje Twój bieżący kierunek słuchania w Miksie przestrzennym na podstawie pozycji głowy wykrywanej przez słuchawki."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O Blankie mostra a sua direção de escuta em tempo real no Spatial Mix através da posição da cabeça detetada pelos auscultadores."
+            "value" : "O Blankie mostra a sua direção de escuta em tempo real na Mistura espacial através da posição da cabeça detetada pelos auscultadores."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie, kulaklığınızın baş konumunu kullanarak Uzamsal Karışım'da canlı dinleme yönünüzü gösterir."
+            "value" : "Blankie, kulaklığınızın algıladığı kafa konumunu kullanarak Uzamsal Karışımda canlı dinleme yönünüzü gösterir."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Blankie 借助耳机检测到的头部位置，在空间混音中显示您实时的聆听方向。"
+            "value" : "Blankie借助耳机检测到的头部位置，在空间混音中显示您实时的聆听方向。"
           }
         }
       }

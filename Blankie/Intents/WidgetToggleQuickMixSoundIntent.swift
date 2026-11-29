@@ -16,7 +16,7 @@ struct WidgetToggleQuickMixSoundIntent: AppIntent, AudioPlaybackIntent {
 
   static var title: LocalizedStringResource { "Toggle Quick Mix Sound" }
   static var description: IntentDescription {
-    IntentDescription("Adds or removes a sound from Blankie's Quick Mix.")
+    IntentDescription("Adds or removes a sound from Blankie’s Quick Mix.")
   }
 
   @Parameter(title: "Sound")

@@ -138,7 +138,7 @@ struct PresetOnboardingSheet: View {
 
         Text(
           step == .complete && !presetName.isEmpty
-            ? String(localized: "'\(presetName)' is ready!")
+            ? String(localized: "“\(presetName)” is ready!")
             : step.description
         )
         .font(descriptionFont)
@@ -296,7 +296,7 @@ struct PresetOnboardingSheet: View {
               ProgressView()
                 .progressViewStyle(CircularProgressViewStyle())
                 .scaleEffect(0.8)
-              Text("Generating with Apple Intelligence...")
+              Text("Generating with Apple Intelligence…")
             }
           } else {
             Label("Generate Another Name", systemImage: "sparkles")
@@ -341,7 +341,7 @@ struct PresetOnboardingSheet: View {
   private var completionContent: some View {
     if !presetName.isEmpty {
       VStack(alignment: .leading, spacing: 16) {
-        Text("What's next?")
+        Text("What’s next?")
           .font(promptFont)
         VStack(alignment: .leading, spacing: 12) {
           Label("Mix sounds with individual volume controls", systemImage: "slider.horizontal.3")
@@ -633,7 +633,7 @@ enum OnboardingStep {
         localized: "Blankie lets you mix your own soundscapes to focus, relax and sleep better.")
     case .chooseColor:
       return String(
-        localized: "Let's start by choosing an accent color. You can change this anytime.")
+        localized: "Let’s start by choosing an accent color. You can change this anytime.")
     case .selectSounds:
       return String(localized: "Pick some sounds for your first mix")
     case .namePreset:

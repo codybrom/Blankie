@@ -193,7 +193,7 @@ import SwiftUI
             in: 0...1
           )
           .tint(accent)
-          .accessibilityLabel(Text("Blankie Volume with Media"))
+          .accessibilityLabel(Text("Volume with Media"))
         } else {
           SystemVolumeSlider()
             .frame(height: 30)

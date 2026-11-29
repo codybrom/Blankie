@@ -347,7 +347,7 @@ struct SoundIcon: View {
       }
     } message: {
       Text(
-        "Are you sure you want to delete '\(sound.title)'? This action cannot be undone."
+        "Are you sure you want to delete “\(sound.title)”? This action cannot be undone."
       )
     }
   }

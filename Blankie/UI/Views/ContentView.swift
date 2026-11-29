@@ -617,7 +617,7 @@ import UniformTypeIdentifiers
         Button("Cancel", role: .cancel) {}
         Button("Create") { showingNewPresetSheet = true }
       } message: {
-        Text("The default preset can't be edited. Start a new preset with your current sounds.")
+        Text("The default preset can’t be edited. Start a new preset with your current sounds.")
       }
       .sheet(isPresented: $showingNewPresetSheet) {
         CreatePresetSheet(

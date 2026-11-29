@@ -48,7 +48,7 @@ struct DeveloperSection: View {
       }
       .foregroundStyle(.tint)
       .handCursor()
-      .accessibilityHint(Text("Opens the developer's website"))
+      .accessibilityHint(Text("Opens the developer’s website"))
     }
     .font(.aboutBody)
     .frame(maxWidth: .infinity)
@@ -356,7 +356,7 @@ struct AcknowledgementsSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       if dependencies.isEmpty {
-        Text("Loading dependencies...")
+        Text("Loading dependencies…")
           .font(.aboutCaption)
           .foregroundStyle(.secondary)
       } else {

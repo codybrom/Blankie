@@ -210,11 +210,11 @@ struct EditPresetSheet: View {
     } message: { preset in
       let count = presetManager.orphanedCustomSounds(ifDeleting: preset).count
       if count == 0 {
-        Text("Are you sure you want to delete '\(preset.name)'? This action cannot be undone.")
+        Text("Are you sure you want to delete “\(preset.name)”? This action cannot be undone.")
       } else if count == 1 {
-        Text("1 custom sound is used only by '\(preset.name)'. Delete it too?")
+        Text("1 custom sound is used only by “\(preset.name)”. Delete it too?")
       } else {
-        Text("\(count) custom sounds are used only by '\(preset.name)'. Delete them too?")
+        Text("\(count) custom sounds are used only by “\(preset.name)”. Delete them too?")
       }
     }
     #if os(iOS) || os(visionOS)
@@ -288,7 +288,7 @@ extension EditPresetSheet {
             }
           }
           .disabled(isExporting)
-          .accessibilityLabel(Text(isExporting ? "Preparing Export" : "Share Preset"))
+          .accessibilityLabel(Text(isExporting ? "Preparing for export" : "Share Preset"))
           .sheet(isPresented: $showingShareSheet, onDismiss: cleanupExportedFile) {
             if let exportedURL {
               PresetShareSheet(url: exportedURL)
@@ -310,7 +310,7 @@ extension EditPresetSheet {
               Button {
                 Task { await exportToFile() }
               } label: {
-                Label("Export to File…", systemImage: "arrow.down.doc")
+                Label("Export…", systemImage: "arrow.down.doc")
               }
             } label: {
               Image(systemName: "square.and.arrow.up")
@@ -370,7 +370,7 @@ extension EditPresetSheet {
         exportError = error.localizedDescription
       } else {
         exportError = String(
-          localized: "Couldn't export this preset. Please try again.",
+          localized: "Couldn’t export this preset. Please try again.",
           comment: "Alert message shown when exporting a preset fails for an unexpected reason.")
       }
     }

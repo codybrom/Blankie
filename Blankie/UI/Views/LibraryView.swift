@@ -1055,7 +1055,7 @@ struct LibraryView: View {
       } else if presetManager.isLoading {
         HStack {
           Spacer()
-          ProgressView("Loading Presets...")
+          ProgressView("Loading Presets…")
           Spacer()
         }
         .padding()
@@ -1306,7 +1306,7 @@ struct LibraryView: View {
     } message: {
       if let sound = soundToDelete {
         Text(
-          "Are you sure you want to delete '\(sound.title)'? This action cannot be undone."
+          "Are you sure you want to delete “\(sound.title)”? This action cannot be undone."
         )
       }
     }
@@ -1343,11 +1343,11 @@ struct LibraryView: View {
     } message: { preset in
       let count = presetManager.orphanedCustomSounds(ifDeleting: preset).count
       if count == 0 {
-        Text("Are you sure you want to delete '\(preset.name)'? This action cannot be undone.")
+        Text("Are you sure you want to delete “\(preset.name)”? This action cannot be undone.")
       } else if count == 1 {
-        Text("1 custom sound is used only by '\(preset.name)'. Delete it too?")
+        Text("1 custom sound is used only by “\(preset.name)”. Delete it too?")
       } else {
-        Text("\(count) custom sounds are used only by '\(preset.name)'. Delete them too?")
+        Text("\(count) custom sounds are used only by “\(preset.name)”. Delete them too?")
       }
     }
   }

@@ -75,13 +75,13 @@ extension CustomSoundManager {
     var errorDescription: String? {
       switch self {
       case .soundNotFound:
-        return String(localized: "This sound's file couldn't be found.")
+        return String(localized: "This sound’s file couldn’t be found.")
       case .noAudioTrack:
-        return String(localized: "This file doesn't contain audio that can be converted.")
+        return String(localized: "This file doesn’t contain audio that can be converted.")
       case .encodingFailed:
-        return String(localized: "The audio couldn't be converted. The original is unchanged.")
+        return String(localized: "The audio couldn’t be converted. The original is unchanged.")
       case .noSavings:
-        return String(localized: "Converting wouldn't save space, so the original was kept.")
+        return String(localized: "Converting wouldn’t save space, so the original was kept.")
       }
     }
   }
