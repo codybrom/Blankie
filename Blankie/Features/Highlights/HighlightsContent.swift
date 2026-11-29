@@ -70,12 +70,12 @@ enum Highlights {
     HighlightItem(
       systemImage: "sparkles", title: "Update Highlights",
       detail:
-        "You found it! When you install an update, a little dot on Settings will let you know there are new features and highlights to read. Blankie's release highlights are written in English but your device will offer to translate them if needed."
+        "You found it! When you install an update, a little dot on Settings will let you know there are new features and highlights to read. Blankie’s release highlights are written in English but your device will offer to translate them if needed."
     ),
     HighlightItem(
       systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
       detail:
-        "A kaleidoscope makes endless patterns using mirrors, lenses and colorful glass. Blankie now does something similar with sound. Using more than 130 layers of sound, each one brightening and fading on its own, Blankie's Kaleidoscope keeps the sound shifting into something new. What you hear is created live, no loops, and is best experienced with headphones."
+        "A kaleidoscope makes endless patterns using mirrors, lenses and colorful glass. Blankie now does something similar with sound. Using more than 130 layers of sound, each one brightening and fading on its own, Blankie’s Kaleidoscope keeps the sound shifting into something new. What you hear is created live, no loops, and is best experienced with headphones."
     ),
     HighlightItem(
       systemImage: "hand.draw", title: "A visual kaleidoscope to play with too",
@@ -98,7 +98,13 @@ enum Highlights {
     HighlightItem(
       systemImage: "slider.vertical.3", title: "An equalizer for every sound",
       detail:
-        "Is a sound a little too sharp or bassy for your taste? Open the sound's editor and tap Equalizer. Pick a preset like Reduce Treble or Next Room, or drag the seven bands yourself and hear the change as it plays."
+        "Is a sound a little too sharp or bassy for your taste? Open the sound’s editor and tap Equalizer. Pick a preset like Reduce Treble or Next Room, or drag the seven bands yourself and hear the change as it plays."
+    ),
+    HighlightItem(
+      systemImage: "widget.small", title: "Desktop widgets",
+      detail:
+        "Start a favorite, Quick Mix or a single sound with a click, or play and pause from Now Playing. To add them, right-click the desktop and choose Edit Widgets.",
+      platforms: [.mac]
     ),
     HighlightItem(
       systemImage: "magnifyingglass", title: "A Library with tabs and search",
@@ -112,7 +118,7 @@ enum Highlights {
     HighlightItem(
       systemImage: "photo.on.rectangle", title: "Preset artwork on the Mac",
       detail:
-        "A preset's background artwork now shows behind your sound tiles, dimmed so they stay readable.",
+        "A preset’s background artwork now shows behind your sound tiles, dimmed so they stay readable.",
       platforms: [.mac]
     ),
     HighlightItem(
@@ -124,7 +130,7 @@ enum Highlights {
     HighlightItem(
       systemImage: "rectangle.split.2x1", title: "Support for iPhone Duo",
       detail:
-        "Lucky enough to get your hands on Apple's newest iPhone? If so, you can enjoy an experience fully optimized for every pose.",
+        "Lucky enough to get your hands on Apple’s newest iPhone? If so, you can enjoy an experience fully optimized for every pose.",
       platforms: [.iPhone]
     ),
     HighlightItem(
@@ -140,13 +146,13 @@ enum Highlights {
     HighlightItem(
       systemImage: "play.circle", title: "Now Playing opens first on iPhone",
       detail:
-        "Picking a preset or sound now takes you to what's playing, and Quick Mix still opens to its tiles. To go straight to the mixer instead, turn off Open to Now Playing in Settings.",
+        "Picking a preset or sound now takes you to what’s playing, and Quick Mix still opens to its tiles. To go straight to the mixer instead, turn off Open to Now Playing in Settings.",
       platforms: [.iPhone]
     ),
     HighlightItem(
       systemImage: "ipad.landscape", title: "Wider layout on iPad",
       detail:
-        "A preset's page now shows its artwork at the top. Preset and sound editors open in a side panel (iPadOS 27), so the page you're changing stays in view.",
+        "A preset’s page now shows its artwork at the top. Preset and sound editors open in a side panel (iPadOS 27), so the page you’re changing stays in view.",
       platforms: [.iPad]
     ),
     HighlightItem(
