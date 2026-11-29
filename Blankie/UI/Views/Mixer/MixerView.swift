@@ -239,8 +239,9 @@ private enum IPhonePage: Hashable {
           Logger.ui.debug("MixerView: SoundManagementView closed")
         }
       }
-      // `blankie://highlights` opens Settings, which pushes Highlights.
-      .onChange(of: appState.showingSettingsHighlightsPage) { _, showing in
+      // `blankie://highlights` opens Settings, which pushes Highlights. The initial
+      // value counts too: a link that reached CarPlay first is still waiting here.
+      .onChange(of: appState.showingSettingsHighlightsPage, initial: true) { _, showing in
         if showing { openSettingsForHighlights() }
       }
       .sheet(isPresented: $showingSettings) {
