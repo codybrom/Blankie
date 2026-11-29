@@ -98,9 +98,15 @@ struct ResolvedSoundCredit {
 }
 
 extension Sound {
-  /// A short localized caption ("Soft, steady rainfall"), built-in sounds only.
+  /// A short localized caption ("Soft, steady rainfall"), for built-in sounds and
+  /// Kaleidoscopes.
   /// Looked up by original title so a renamed built-in still resolves.
   @MainActor var localizedSubtitle: String? {
+    if let kaleidoscope = self as? KaleidoscopeSound {
+      return kaleidoscope.recipe.subtitle.map {
+        NSLocalizedString($0, comment: "Kaleidoscope subtitle caption")
+      }
+    }
     guard !isCustom,
       let subtitle = SoundCreditsManager.shared.getSubtitle(for: originalTitle),
       !subtitle.isEmpty

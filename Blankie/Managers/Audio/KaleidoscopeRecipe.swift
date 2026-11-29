@@ -13,6 +13,8 @@ import os
 /// its layer's arc, its own wander and a wobble grown from the layer's seed.
 struct KaleidoscopeRecipe: Decodable, Sendable {
   var title: String
+  /// A short caption beneath the name, like a built-in sound's subtitle.
+  var subtitle: String?
   var fileName: String
   /// Any word or phrase. The same seed always grows the same glass for the sound's
   /// picture: its colors, its mirrors and its pieces. Without one, the file name is used.

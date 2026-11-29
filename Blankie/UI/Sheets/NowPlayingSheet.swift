@@ -1312,11 +1312,13 @@ import SwiftUI
     }
 
     /// A built-in sound's caption, a custom sound's author, or a preset's creator. An unsaved
-    /// mix has none.
+    /// mix and a Kaleidoscope have none.
     private var infoSubtitle: Text? {
       let text: Text?
       if let singleSound = audioManager.singleSound {
-        if let subtitle = singleSound.localizedSubtitle {
+        if singleSound is KaleidoscopeSound {
+          text = nil
+        } else if let subtitle = singleSound.localizedSubtitle {
           text = Text(subtitle)
         } else if singleSound.isCustom, let author = singleSound.creditedAuthor {
           text = Text(author)

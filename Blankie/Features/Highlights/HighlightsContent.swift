@@ -84,25 +84,32 @@ enum Highlights {
     HighlightItem(
       systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
       detail:
-        "A kaleidoscope makes endless patterns using mirrors, lenses and colorful glass. Blankie now does something similar with sound. Using more than 130 layers of sound, each one brightening and fading on its own, Blankie’s Kaleidoscope keeps the sound shifting into something new. What you hear is created live, no loops, and is best experienced with headphones."
-    ),
-    HighlightItem(
-      systemImage: "hand.draw", title: "A visual kaleidoscope to play with too",
-      detail:
-        "Listen to a Kaleidoscope on its own and experience an interactive kaleidoscope that moves in time with the sound. Drag to spin it yourself, or tap it to focus and hide the controls.",
+        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 130 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it, or tap it to hide the controls.",
       platforms: [.iPhone]
     ),
     HighlightItem(
-      systemImage: "hand.draw", title: "A visual kaleidoscope to play with too",
+      systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
       detail:
-        "Listen to a Kaleidoscope on its own and experience an interactive kaleidoscope that moves in time with the sound. Drag to spin it yourself, or go full screen.",
+        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 130 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it.",
+      platforms: [.iPad]
+    ),
+    HighlightItem(
+      systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
+      detail:
+        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 130 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it, or go full screen.",
       platforms: [.mac]
     ),
     HighlightItem(
-      systemImage: "hand.draw", title: "A visual kaleidoscope to play with too",
+      systemImage: "plus", title: "Start a mix from any sound",
       detail:
-        "Listen to a Kaleidoscope on its own and experience an interactive kaleidoscope that moves in time with the sound. Drag to move it yourself.",
-      platforms: [.iPad]
+        "Playing one sound on its own? Tap + to add another and hear them together. Save it as a preset, or let it go.",
+      platforms: [.iPhone, .iPad]
+    ),
+    HighlightItem(
+      systemImage: "plus", title: "Start a mix from any sound",
+      detail:
+        "Playing one sound on its own? Click + to add another and hear them together. Save it as a preset, or let it go.",
+      platforms: [.mac]
     ),
     HighlightItem(
       systemImage: "slider.vertical.3", title: "An equalizer for every sound",
