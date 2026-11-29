@@ -86,9 +86,10 @@ struct WhatsNewTipStyle: TipViewStyle {
 
   extension WhatsNew {
     /// Brings the Library card back for testing: forgets the seen version and the closed tip.
+    /// The tip resets first: the card's status check would otherwise see it still closed.
     static func resetForTesting() async {
-      GlobalSettings.shared.setLastSeenWhatsNewVersion("0")
       await WhatsNewTip(version: latestVersion).resetEligibility()
+      GlobalSettings.shared.setLastSeenWhatsNewVersion("0")
     }
   }
 #endif
