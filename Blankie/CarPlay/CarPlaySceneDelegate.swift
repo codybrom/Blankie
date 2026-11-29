@@ -54,6 +54,15 @@ import os
       CarPlayInterfaceController.shared.disconnect()
     }
 
+    /// A What's New link can land here while HomeView keeps this scene connected. The phone
+    /// opens the page the next time it's in front.
+    func scene(_ scene: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
+      if urlContexts.contains(where: { $0.url.scheme == "blankie" && $0.url.host() == "whatsnew" })
+      {
+        AppState.shared.showingWhatsNew = true
+      }
+    }
+
     func contentStyleDidChange(_ contentStyle: UIUserInterfaceStyle) {
       applyCarContentStyle(contentStyle)
     }
