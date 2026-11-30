@@ -40,6 +40,8 @@ struct CreatePresetSheet: View {
   @State private var useCustomViewMode = false
   @State private var viewModeOverride: PresetViewMode?
   @State private var didCreatePreset = false
+  /// Set while Create saves, so the new preset doesn't flag its own name as taken.
+  @State private var isSaving = false
   @State private var isGeneratingName = false
   /// The in-flight auto-name suggestion, kept so typing in the name field can
   /// cancel it before it replaces what the user wrote.
@@ -54,7 +56,7 @@ struct CreatePresetSheet: View {
   }
 
   private var isDuplicateName: Bool {
-    savesUnsavedMix && presetManager.hasPreset(named: presetName)
+    !isSaving && savesUnsavedMix && presetManager.hasPreset(named: presetName)
   }
 
   private var canCreate: Bool {
@@ -296,6 +298,7 @@ extension CreatePresetSheet {
       return
     }
     guard !isDuplicateName else { return }
+    isSaving = true
 
     Task {
       do {
@@ -338,6 +341,7 @@ extension CreatePresetSheet {
         onCreated?()
       } catch {
         await MainActor.run {
+          isSaving = false
           self.error = String(localized: "Failed to create preset")
         }
       }

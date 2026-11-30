@@ -898,7 +898,8 @@ private enum IPhonePage: Hashable {
             onOpenMixer: showsMixerButton ? { showingMixerSheet = true } : nil,
             actionRowIncludesAirPlay: !hasToolbarRail,
             actionRowIncludesTimer: !hasToolbarRail,
-            favoriteInToolbar: hasToolbarRail,
+            // Only the layouts below put the star in the rail; elsewhere the player keeps its own.
+            favoriteInToolbar: hasToolbarRail && (spreads || showsMixerButton),
             onAddSound: { showingAddSound = true }
           )
         }
@@ -913,7 +914,7 @@ private enum IPhonePage: Hashable {
       .toolbar {
         // Beside the open Duo's mixer page, these live in that page's bar.
         if spreads {
-          playerToolbarItems(showsTimer: true)
+          playerToolbarItems(showsTimer: true, showsFavorite: hasToolbarRail)
         }
         // On the Duo's cover the favorite, AirPlay and Timer move to the rail.
         if showsMixerButton, hasToolbarRail, !spreads {

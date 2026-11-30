@@ -40,6 +40,7 @@ To play **White Noise**, **Rain** or **Warm Piano** with nothing else mixed in, 
 
 - Blankie plays that sound on its own and shows its icon and subtitle (such as "Soft, steady rainfall") in Now Playing, on the Lock Screen and in CarPlay.
 - Your saved presets stay untouched.
+- Tap **+** to add another sound and hear them together. Save it as a [preset](/guides/create-and-manage-presets/), or let it go.
 - Tap the **star** {{icon:star}} next to any sound in your Library to add it to **Favorites** alongside your starred presets. Starred sounds appear in the **Favorites** widget, on CarPlay's **Home** tab and when you press Previous or Next on your headphones or keyboard.
 - Asking Siri to ["Start a sound in Blankie"](/guides/control-blankie-anywhere/) also starts that sound on its own.
 

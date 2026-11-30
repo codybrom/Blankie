@@ -35,6 +35,9 @@ struct WhatsNewTipStyle: TipViewStyle {
             .font(.headline)
             .foregroundStyle(.primary)
             .multilineTextAlignment(.leading)
+            // Wraps in a narrow sidebar instead of truncating (Mac sidebar rows hold one line).
+            .lineLimit(nil)
+            .fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
         }
         .padding(.vertical, 12)
