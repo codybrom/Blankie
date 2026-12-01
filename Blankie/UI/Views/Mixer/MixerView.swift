@@ -271,19 +271,21 @@ private enum IPhonePage: Hashable {
         || showingNewPresetConfirmation || showingAddSound || showingSaveMix
     }
 
-    /// Now Playing, the mixer sheet and Settings close first. With an editor, Save Mix or
-    /// Manage Sounds open, the request is dropped so it can't pop up later.
+    /// Now Playing and the mixer sheet close first. Settings stays open (it can hold an
+    /// import), so What's New waits until it's closed. With an editor, Save Mix or Manage
+    /// Sounds open, the request is dropped so it can't pop up later.
     private func openWhatsNew() {
       appState.showingWhatsNew = false
       if showingWhatsNew || editorIsOpen || audioManager.isSavingUnsavedMix
         || showingSoundManagement
       {
         return
-      } else if showingNowPlaying || showingMixerSheet || showingSettings {
+      } else if showingSettings {
+        opensWhatsNewAfterDismiss = true
+      } else if showingNowPlaying || showingMixerSheet {
         opensWhatsNewAfterDismiss = true
         showingNowPlaying = false
         showingMixerSheet = false
-        showingSettings = false
       } else {
         showingWhatsNew = true
       }

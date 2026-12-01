@@ -60,7 +60,7 @@ struct CreatePresetSheet: View {
   }
 
   private var canCreate: Bool {
-    !presetName.isEmpty && !selectedSounds.isEmpty && !isDuplicateName
+    !isSaving && !presetName.isEmpty && !selectedSounds.isEmpty && !isDuplicateName
   }
 
   /// Live accent: the custom accent once enabled, else the app-wide one, so the
@@ -297,7 +297,7 @@ extension CreatePresetSheet {
       error = String(localized: "Preset name cannot be empty")
       return
     }
-    guard !isDuplicateName else { return }
+    guard !isSaving, !isDuplicateName else { return }
     isSaving = true
 
     Task {
