@@ -473,7 +473,7 @@ type Asset = {
   pad?: boolean;
   tall?: boolean;
 };
-// The 2.1 App Store screenshots, as {device}-store-{n}.jpg (full-quality JPEG;
+// The 2.2 App Store screenshots, as {device}-store-{n}.jpg (full-quality JPEG;
 // the lossless PNGs are in the press-screenshots release zip).
 const storeShots = import.meta.glob<{ default: ImageMetadata }>(
   "../assets/*-store-*.jpg",
