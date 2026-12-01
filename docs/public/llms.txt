@@ -92,6 +92,7 @@ Blankie isn't the right answer for:
 - [Press kit](https://blankie.rest/press/): app description, screenshots and release notes.
 - [Blankie 2.0 press release](https://blankie.rest/press/blankie-2-0/): Blankie comes to iPhone and iPad, with CarPlay, custom sounds and a sleep timer.
 - [Blankie 2.1 press release](https://blankie.rest/press/blankie-2-1/): widgets, Siri, Shortcuts and iPhone Duo support.
+- [Changelog](https://blankie.rest/changelog/): every release and what changed in it.
 - [Privacy Policy](https://blankie.rest/privacy/)
 - [Credits](https://blankie.rest/credits/): the sound recordists, translators and open-source projects behind Blankie.
 - [Translation status](https://blankie.rest/i18n/): how complete each of Blankie's languages is, and how to help translate.

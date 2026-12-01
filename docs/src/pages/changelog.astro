@@ -1,0 +1,188 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { renderMarkdown } from "@/utils/markdown";
+import { apDate, fetchReleaseLinks, parseChangelog } from "@/utils/changelog";
+import { breadcrumbLd, ldGraph } from "@/utils/schema";
+import DownloadCTA from "@/components/DownloadCTA.astro";
+import Prose from "@/components/Prose.astro";
+import { Download, GitCompare, Link } from "@lucide/astro";
+import GitHubIcon from "../assets/social/github.svg";
+// CHANGELOG.md (repo root) is the single source of truth. ?raw keeps it watched
+// in dev, so edits hot-reload.
+import changelogRaw from "../../../CHANGELOG.md?raw";
+
+const title = "Changelog";
+const description =
+  "Every Blankie release and what changed in it: new features, changes and fixes for the free ambient sound mixer on iPhone, iPad, Mac and CarPlay.";
+
+const github = await fetchReleaseLinks();
+const releases = parseChangelog(changelogRaw).map((r) => ({
+  ...r,
+  github: github.get(r.version),
+  displayDate: apDate(r.date),
+  intro: r.intro ? renderMarkdown(r.intro) : "",
+  sections: r.sections.map((s) => ({
+    title: s.title,
+    html: renderMarkdown(s.markdown),
+  })),
+}));
+
+// The jump menu groups releases by major version. The 1.x Mac app is Blankie Classic.
+const majors = [...new Set(releases.map((r) => r.version.split(".")[0]))].map(
+  (major) => ({
+    label: major === "1" ? "Blankie Classic (1.x)" : `Blankie ${major}`,
+    releases: releases.filter((r) => r.version.split(".")[0] === major),
+  }),
+);
+
+const path = "/changelog/";
+const jsonLd = ldGraph(
+  breadcrumbLd([
+    { name: "Blankie", path: "/" },
+    { name: "Changelog", path },
+  ]),
+);
+---
+
+<Layout title={title} description={description}>
+  <article>
+    <section class="pt-31 pb-27.5">
+      <div class="mx-auto max-w-3xl px-5">
+        <header class="mb-12">
+          <h1 class="my-6 max-w-[24ch] text-[clamp(34px,5vw,56px)] leading-[1.04] font-semibold tracking-tighter text-balance">
+            {title}
+          </h1>
+          <nav aria-label="Releases">
+            <label class="flex flex-wrap items-center gap-3 text-fg-2">
+              Jump to a release
+              <select
+                id="cl-jump"
+                class="rounded-lg border border-hair bg-lift px-3 py-2 text-fg-1"
+              >
+                {
+                  majors.map((g) => (
+                    <optgroup label={g.label}>
+                      {g.releases.map((r) => (
+                        <option value={r.id}>
+                          {r.version} ({r.displayDate})
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))
+                }
+              </select>
+            </label>
+          </nav>
+        </header>
+
+        {
+          releases.map((r) => (
+            <section
+              class="scroll-mt-23 [&+&]:mt-13.5"
+              id={r.id}
+            >
+              <div class="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 border-b border-hair pb-4">
+                <h2 class="text-[clamp(24px,3vw,32px)] font-semibold tracking-tight text-fg-1">
+                  <a
+                    class="group relative text-fg-1 no-underline"
+                    href={`#${r.id}`}
+                  >
+                    <Link
+                      class="absolute top-1/2 -left-7 size-5 -translate-y-1/2 text-fg-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      aria-hidden="true"
+                    />
+                    {r.version}
+                  </a>
+                </h2>
+                <time class="text-fg-3" datetime={r.date}>
+                  {r.displayDate}
+                </time>
+                <span class="ml-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-fg-3">
+                  {r.github && <span class="hidden"> · </span>}
+                  {r.github && (
+                    <a
+                      class="inline-flex items-center gap-1.5 text-fg-3 underline transition-colors hover:text-fg-1"
+                      href={r.github.page}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Blankie ${r.version} on GitHub`}
+                    >
+                      <GitHubIcon
+                        class="size-4 shrink-0"
+                        viewBox="0 0 98 96"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      />
+                      Release
+                    </a>
+                  )}
+                  {r.compareUrl && <span class="hidden"> · </span>}
+                  {r.compareUrl && (
+                    <a
+                      class="inline-flex items-center gap-1.5 text-fg-3 underline transition-colors hover:text-fg-1"
+                      href={r.compareUrl}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Code changes in ${r.version} on GitHub`}
+                    >
+                      <GitCompare class="size-4 shrink-0" aria-hidden="true" />
+                      Changes
+                    </a>
+                  )}
+                  {r.github?.zip && <span class="hidden"> · </span>}
+                  {r.github?.zip && (
+                    <a
+                      class="inline-flex items-center gap-1.5 text-fg-3 underline transition-colors hover:text-fg-1"
+                      href={r.github.zip}
+                      aria-label={`Download ${r.version} for Mac (.zip)`}
+                    >
+                      <Download class="size-4 shrink-0" aria-hidden="true" />
+                      Mac Archive
+                    </a>
+                  )}
+                </span>
+              </div>
+              {r.intro && (
+                <Prose html={r.intro} class="max-w-none pt-4" />
+              )}
+              {r.sections.map((s) => (
+                <div class="pt-6">
+                  <h3 class="text-[19px] font-semibold tracking-tight text-fg-1">
+                    {s.title}
+                  </h3>
+                  <Prose html={s.html} class="max-w-none pt-1" />
+                </div>
+              ))}
+            </section>
+          ))
+        }
+      </div>
+    </section>
+
+    <DownloadCTA
+      blurb="No ads, no subscriptions, no accounts, no tracking. Just a library of adjustable ambient sounds to mix into your own soundscapes for sleep, rest and focus on iPhone, iPad, Mac, CarPlay and HomeView."
+    />
+  </article>
+
+  <script
+    is:inline
+    type="application/ld+json"
+    set:html={JSON.stringify(jsonLd)}
+  />
+
+  <script>
+    // The jump menu follows the release in the address bar and goes to the one picked.
+    const jump = document.querySelector<HTMLSelectElement>("#cl-jump");
+    if (jump) {
+      const sync = () => {
+        const id = decodeURIComponent(location.hash.slice(1));
+        if ([...jump.options].some((o) => o.value === id)) jump.value = id;
+      };
+      sync();
+      window.addEventListener("hashchange", sync);
+      jump.addEventListener("change", () => {
+        location.hash = jump.value;
+      });
+    }
+  </script>
+</Layout>
