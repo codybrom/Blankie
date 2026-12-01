@@ -204,7 +204,10 @@ private struct QuickMixTransportView: View {
   let isPlaying: Bool
 
   var body: some View {
-    Button(intent: WidgetPlayFavoriteIntent(favoriteToken: GlobalSettings.quickMixToken)) {
+    Button(
+      intent: WidgetPlayFavoriteIntent(
+        favoriteToken: GlobalSettings.quickMixToken, pauses: isPlaying)
+    ) {
       Image(systemName: isPlaying ? "pause.fill" : "play.fill")
         .font(.system(size: 12, weight: .bold))
         .foregroundStyle(renderingMode == .accented ? .white : .black)
@@ -384,9 +387,13 @@ struct QuickMixWidget: Widget {
       kind: kind, intent: WidgetAppearanceIntent.self, provider: QuickMixProvider()
     ) { entry in
       QuickMixWidgetEntryView(entry: entry)
+        #if os(macOS)
+          // A plain launch doesn't reopen a closed Mac window, but a link does.
+          .widgetURL(URL(string: "blankie://open"))
+        #endif
     }
     .configurationDisplayName("Quick Mix")
-    .description("Tap sounds in and out of Blankie's Quick Mix.")
+    .description("Tap sounds in and out of Blankie’s Quick Mix.")
     .supportedFamilies(interactiveWidgetFamilies)
   }
 }

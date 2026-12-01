@@ -11,57 +11,82 @@
   import SwiftUI
 
   enum PresetEditTemplate {
+    @MainActor private static var updater = CarPlayListUpdater()
+    @MainActor private static var favoriteKey: String?
+    @MainActor private static var favoriteButton: CPBarButton?
+
     // MARK: - Main Edit Template
 
+    @MainActor
     static func createTemplate() -> CPListTemplate {
       // The app's display name for the preset ("All Blankie Sounds" for the default).
       let presetName =
         PresetManager.shared.currentPreset?.displayName ?? String(localized: "Current Mix")
 
+      // A car's iOS 27 mini player already names the live preset, which is the one
+      // being edited. HomeView and older cars have no mini player.
+      var showsTitle = true
+      if #available(iOS 27.0, *) { showsTitle = CarPlayInterfaceController.shared.isHomeView }
       let template = CPListTemplate(
-        title: presetName,
+        title: showsTitle ? presetName : nil,
         sections: []
       )
 
+      updater = CarPlayListUpdater()
+      favoriteKey = nil
+      favoriteButton = nil
       updateTemplate(template)
       return template
     }
 
+    @MainActor
     static func updateTemplate(_ template: CPListTemplate) {
       guard let currentPreset = PresetManager.shared.currentPreset else {
-        let noPresetItem = CPListItem(
-          text: String(localized: "No preset selected"), detailText: nil)
-        let section = CPListSection(items: [noPresetItem])
-        template.updateSections([section])
+        template.emptyViewTitleVariants = [String(localized: "No preset selected")]
+        updater.apply([], to: template)
         return
       }
 
+      // Includes preset sounds that are turned off.
       let presetSounds = AudioManager.shared.sounds.filter { sound in
-        // Includes preset sounds that are turned off.
         currentPreset.soundStates.contains { $0.fileName == sound.fileName }
       }
 
-      guard !presetSounds.isEmpty else {
-        let emptySoundsItem = CPListItem(
-          text: String(localized: "No sounds in this preset"), detailText: nil)
-        let section = CPListSection(items: [emptySoundsItem])
-        template.updateSections([section])
+      if CarPlayInterfaceController.shared.isHomeView {
+        updateFavoriteButton(for: currentPreset, on: template)
+      }
+      template.emptyViewTitleVariants = [String(localized: "No sounds in this preset")]
+      let rows = presetSounds.sortedByLocalizedTitle().map { soundEditRow($0) }
+      updater.apply(rows.isEmpty ? [] : [CarPlaySection(rows: rows)], to: template)
+    }
+
+    /// A star for the preset in HomeView's toolbar, since HomeView's Now Playing has
+    /// none. The button is set once and only its image changes, from here or anywhere
+    /// else: HomeView crashes when a redraw looks up a toolbar button the template no
+    /// longer has.
+    @MainActor
+    private static func updateFavoriteButton(for preset: Preset, on template: CPListTemplate) {
+      let token = preset.isDefault ? GlobalSettings.allSoundsToken : preset.id.uuidString
+      let isStarred = GlobalSettings.shared.isStarred(token)
+      let key = "\(token)|\(isStarred)"
+      guard key != favoriteKey else { return }
+      favoriteKey = key
+      let image = UIImage.homeViewToolbarSymbol(isStarred ? "star.fill" : "star")
+
+      if let favoriteButton {
+        favoriteButton.image = image
         return
       }
-
-      let sortedSounds = CarPlaySoundNames.sorted(presetSounds)
-
-      let items = sortedSounds.map { sound in
-        createSoundEditItem(sound)
+      let star = CPBarButton(image: image) { _ in
+        Task { @MainActor in
+          // Toggle only if the star still matches what the button shows.
+          if let favoriteKey, favoriteKey == "\(token)|\(GlobalSettings.shared.isStarred(token))" {
+            GlobalSettings.shared.toggleStarred(token)
+          }
+        }
       }
-
-      let section = CPListSection(
-        items: items,
-        header: nil,
-        sectionIndexTitle: nil
-      )
-
-      template.updateSections([section])
+      favoriteButton = star
+      template.setTrailingBarButtonsOnce([star])
     }
 
     /// Edits apply to the live mix of the preset the stack was opened for. A tap
@@ -75,107 +100,59 @@
       return true
     }
 
-    private static func createSoundEditItem(_ sound: Sound) -> CPListItem {
+    @MainActor
+    private static func soundEditRow(_ sound: Sound) -> CarPlayRow {
       let isSelected = sound.isSelected
       let percent = Double(sound.volume).formatted(.percent.precision(.fractionLength(0)))
-      let volumeText = String(localized: "\(percent) Volume")
+      let volumeText = String(
+        localized: "carplay.volumeLevel", defaultValue: "\(percent) Volume",
+        comment: "A volume level in CarPlay's Edit sounds list. The argument is a percentage.")
+      let fileName = sound.fileName
 
-      let item = CPListItem(
-        text: CarPlaySoundNames.name(of: sound),
+      return CarPlayRow(
+        id: "edit:\(fileName)",
+        text: sound.localizedTitle,
         detailText: isSelected
-          ? String(localized: "Playing • \(volumeText)") : String(localized: "Stopped")
-      )
-
-      if let image = createSoundIcon(for: sound, isPlaying: isSelected) {
-        item.setImage(image)
-      }
-
-      item.accessoryType = .disclosureIndicator
-
-      item.handler = { _, completion in
-        Task { @MainActor in
-          if sound.isSelected {
-            CarPlayInterfaceController.shared.showVolumeAdjustment(for: sound)
-          } else {
-            CarPlayInterfaceController.shared.showTurnOnOptions(for: sound)
+          ? String(localized: "Playing • \(volumeText)") : String(localized: "Stopped"),
+        imageKey: "\(sound.systemIconName)|\(isSelected)|\(CarPlayArtwork.tintKey)",
+        image: {
+          CarPlayArtwork.soundIcon(
+            for: sound, highlighted: isSelected, size: CarPlayArtwork.listIconSize)
+        },
+        accessoryType: .disclosureIndicator,
+        handler: { completion in
+          if let sound = AudioManager.shared.sound(fileName: fileName) {
+            if sound.isSelected {
+              CarPlayInterfaceController.shared.showVolumeAdjustment(for: sound)
+            } else {
+              CarPlayInterfaceController.shared.showTurnOnOptions(for: sound)
+            }
           }
-
           completion()
         }
-      }
-
-      return item
-    }
-
-    private static func createSoundIcon(for sound: Sound, isPlaying: Bool) -> UIImage? {
-      let size = CGSize(width: 40, height: 40)
-      let renderer = UIGraphicsImageRenderer(size: size)
-
-      return renderer.image { _ in
-        let soundColor = UIColor.carPlayIconTint
-
-        if isPlaying {
-          soundColor.withAlphaComponent(0.3).setFill()
-          let circle = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size))
-          circle.fill()
-        }
-
-        let iconName = sound.systemIconName
-        let icon = UIImage(systemName: iconName) ?? UIImage(systemName: "speaker.wave.2")!
-
-        let iconConfig = UIImage.SymbolConfiguration(pointSize: 22, weight: .medium)
-        let configuredIcon = icon.withConfiguration(iconConfig)
-
-        let iconSize = CGSize(width: 28, height: 28)
-        let iconRect = CGRect(
-          x: (size.width - iconSize.width) / 2,
-          y: (size.height - iconSize.height) / 2,
-          width: iconSize.width,
-          height: iconSize.height
-        )
-
-        let iconColor: UIColor
-        if isPlaying {
-          iconColor = soundColor
-        } else {
-          iconColor = UIColor.systemGray
-        }
-
-        let coloredIcon = configuredIcon.withTintColor(iconColor, renderingMode: .alwaysOriginal)
-        coloredIcon.draw(in: iconRect)
-      }
+      )
     }
 
     // MARK: - Volume Adjustment Template
 
     static func createVolumeAdjustmentTemplate(for sound: Sound) -> CPListTemplate {
       let template = CPListTemplate(
-        title: String(localized: "\(CarPlaySoundNames.name(of: sound)) Volume"),
+        title: String(localized: "\(sound.localizedTitle) Volume"),
         sections: []
       )
 
-      var items: [CPListItem] = []
-
-      items.append(createCurrentVolumeItem(for: sound))
-
-      items.append(createTurnOffItem(for: sound))
-
-      items.append(contentsOf: createVolumeItems(for: sound))
-
-      let section = CPListSection(items: items)
-      template.updateSections([section])
+      let percent = Double(sound.volume).formatted(.percent.precision(.fractionLength(0)))
+      template.updateSections([
+        CPListSection(items: [createTurnOffItem(for: sound)]),
+        CPListSection(
+          items: createVolumeItems(for: sound),
+          header: String(
+            localized: "carplay.volumeLevel", defaultValue: "\(percent) Volume",
+            comment: "A volume level in CarPlay's Edit sounds list. The argument is a percentage."),
+          sectionIndexTitle: nil),
+      ])
 
       return template
-    }
-
-    private static func createCurrentVolumeItem(for sound: Sound) -> CPListItem {
-      let percent = Double(sound.volume).formatted(.percent.precision(.fractionLength(0)))
-      let item = CPListItem(
-        text: String(localized: "\(percent) Volume"),
-        detailText: nil
-      )
-      item.isEnabled = false
-      return item
     }
 
     private static func createTurnOffItem(for sound: Sound) -> CPListItem {
@@ -235,16 +212,7 @@
         sections: []
       )
 
-      var items: [CPListItem] = []
-
-      let headerItem = CPListItem(
-        text: String(localized: "Choose a volume to start \(CarPlaySoundNames.name(of: sound))"),
-        detailText: nil
-      )
-      headerItem.isEnabled = false
-      items.append(headerItem)
-
-      for percentage in stride(from: 100, through: 10, by: -10) {
+      let items = stride(from: 100, through: 10, by: -10).map { percentage -> CPListItem in
         let volume = Float(percentage) / 100.0
 
         let item = CPListItem(
@@ -258,22 +226,22 @@
             // Selecting auto-plays while playback is active, so no direct play().
             sound.volume = volume
             sound.isSelected = true
-
             AudioManager.shared.updateHasSelectedSounds()
-
             PresetManager.shared.savePresets()
-
             CarPlayInterfaceController.shared.popAndRefreshEditTemplate()
-
             completion()
           }
         }
 
-        items.append(item)
+        return item
       }
 
-      let section = CPListSection(items: items)
-      template.updateSections([section])
+      template.updateSections([
+        CPListSection(
+          items: items,
+          header: String(localized: "Choose a volume to start \(sound.localizedTitle)"),
+          sectionIndexTitle: nil)
+      ])
 
       return template
     }

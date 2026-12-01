@@ -31,6 +31,10 @@ class AudioManager {
 
   // Preview Mode (separate from single-sound mode for SoundSheet previews)
   var previewModeSound: Sound?
+  /// The single sound a sheet preview stepped out of, restored when the preview stops.
+  var previewHeldSingleSound: Sound?
+  /// The single sound the Library shows as current, held steady through a sheet preview.
+  var displayedSingleSound: Sound? { singleSound ?? previewHeldSingleSound }
   @ObservationIgnored var previewModeOriginalStates: [String: PreviewOriginalState] = [:]
 
   struct PreviewOriginalState {
@@ -38,17 +42,22 @@ class AudioManager {
     let isPlaying: Bool
   }
 
-  // A connected CarPlay scene or a car-audio output owns volume control.
+  // CarPlay counts as connected with a CarPlay scene or a car-audio output.
   // Route detection also works in builds without the CarPlay scene entitlement.
   @ObservationIgnored private var carPlaySceneConnected = false
+  @ObservationIgnored private var carPlaySceneIsHomeView = false
   @ObservationIgnored private var carAudioRouteActive = false
   private(set) var isCarPlayConnected: Bool = false
+  /// The car's own volume replaces the app's sliders. HomeView plays over AirPlay,
+  /// where the iPhone's volume still applies, so the sliders stay.
+  private(set) var carOwnsVolume: Bool = false
 
-  /// Called by `CarPlayAudioBridge` when CarPlay connects or disconnects. A
-  /// playing audio session is reconfigured for the new routing policy.
+  /// Called by `CarPlayAudioBridge` when CarPlay or HomeView connects or disconnects.
+  /// A playing audio session is reconfigured for the new routing policy.
   @MainActor
-  func setCarPlayConnected(_ connected: Bool) {
+  func setCarPlayConnected(_ connected: Bool, isHomeView: Bool = false) {
     carPlaySceneConnected = connected
+    carPlaySceneIsHomeView = connected && isHomeView
     updateCarAudioConnection()
   }
 
@@ -60,6 +69,8 @@ class AudioManager {
 
   @MainActor
   private func updateCarAudioConnection(reconfigureSession: Bool = true) {
+    let ownsVolume = carAudioRouteActive || (carPlaySceneConnected && !carPlaySceneIsHomeView)
+    if carOwnsVolume != ownsVolume { carOwnsVolume = ownsVolume }
     let connected = carPlaySceneConnected || carAudioRouteActive
     guard isCarPlayConnected != connected else { return }
     Logger.audio.debug("AudioManager: CarPlay connection changed to: \(connected)")
@@ -83,6 +94,13 @@ class AudioManager {
   @ObservationIgnored var quickMixOriginalStates: [QuickMixState] = []
   @ObservationIgnored var preQuickMixPreset: Preset?
 
+  /// The mix grown from a single sound, held only in memory until it's saved.
+  var unsavedMix: UnsavedMix?
+  @ObservationIgnored var unsavedMixOriginalStates: [QuickMixState] = []
+  @ObservationIgnored var preUnsavedMixPreset: Preset?
+  /// What to do once the save prompt is answered (`unsavedMixPrompt()` presents it).
+  var pendingLeave: (@MainActor () -> Void)?
+
   /// Selected-sound set last published to Now Playing, so the sound list
   /// republishes only when the selection changes.
   @ObservationIgnored private var lastPublishedSelectionSignature: String?
@@ -99,6 +117,10 @@ class AudioManager {
   /// True while a preset's sound states are applied. Suppresses
   /// `deselectOtherMusicSounds` so it can't undo the preset's own selection.
   @ObservationIgnored var isApplyingPresetStates = false
+  /// True while a discarded mix restores its preset's sounds, which come back without playing.
+  @ObservationIgnored var isRestoringSelections = false
+  /// True while the Save Mix sheet is up. The mix stays a mix however many sounds are on.
+  @ObservationIgnored var isSavingUnsavedMix = false
   /// The launch bootstrap shared by every `loadCustomSoundsWhenReady()` caller.
   @ObservationIgnored @MainActor var launchBootstrapTask: Task<Void, Never>?
   /// Bumped per installed bootstrap task. `Task` has no identity, so waiters
@@ -202,6 +224,7 @@ extension AudioManager {
     soundChangeCoalesceTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(100))
       guard !Task.isCancelled else { return }
+      reconcileUnsavedMix()
       updateHasSelectedSounds()
       PresetManager.shared.updateCurrentPresetState()
       if isQuickMix { publishCurrentWidgetSnapshot() }
@@ -346,6 +369,8 @@ extension AudioManager {
   /// preset-use-only sounds by `defaultSoundOrder`. Unknown sounds sort last.
   @MainActor
   func orderedVisibleSounds(for preset: Preset?) -> [Sound] {
+    // An unsaved mix has no preset but lists only its own sounds.
+    if preset == nil, unsavedMix != nil { return unsavedMixSounds }
     let visible = sounds.filter { sound in
       if let preset, !preset.isDefault {
         return preset.soundStates.contains { $0.fileName == sound.fileName }

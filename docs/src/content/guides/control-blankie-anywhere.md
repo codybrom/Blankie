@@ -3,8 +3,8 @@ title: "Control Blankie from Anywhere"
 description: "Control Blankie with widgets, Siri, Shortcuts, Spotlight, the Mac menu bar, headphones, media keys, the Lock Screen, Control Center and CarPlay."
 category: "basics"
 order: 41
-updated: 2026-10-27
-platforms: "All Platforms"
+updated: 2026-11-28
+platforms: "All Devices"
 cover: "../../assets/guides/control-blankie-anywhere/control-cover.jpg"
 coverAlt: "The Mac menu bar player, a Quick Mix widget on iPhone, and a Bedtime shortcut in front"
 ---
@@ -32,7 +32,7 @@ Touch and hold an empty area of your Home Screen, open the widget gallery and se
 | Widget | What it does | Sizes |
 | --- | --- | --- |
 | **Now Playing** | Shows the current sound or mix, with play/pause controls | Small |
-| **Favorites** | Plays your starred presets and sounds | Medium, large, XL (iOS 27) |
+| **Favorites** | Plays your starred presets and sounds | Small, medium, large, XL (iOS 27) |
 | **Pinned Sound** | Keeps one preset or sound ready to play | Small |
 | **Quick Mix** | Toggles your Quick Mix sounds on and off | Medium, large, XL (iOS 27) |
 
@@ -42,9 +42,13 @@ For Favorites and Quick Mix, touch and hold the widget and choose **Edit Widget*
 
 Pinned Sound and Now Playing use the artwork and accent of the preset or sound they display.
 
-On iOS 27, the portrait **XL Favorites** widget shows up to 12 favorites with names. **XL Quick Mix** gives each sound its own row with **−** and **+** buttons so you can adjust its volume in 5% steps. Tap a sound tile to start Quick Mix; adjusting volume while paused leaves playback paused and doesn't change your saved presets.
+The small **Favorites** widget shows up to four favorites as artwork, with no names. On iOS 27, the portrait **XL Favorites** widget shows up to 12 favorites with names. **XL Quick Mix** gives each sound its own row with **−** and **+** buttons so you can adjust its volume in 5% steps. Tap a sound tile to start Quick Mix; adjusting volume while paused leaves playback paused and doesn't change your saved presets.
 
 ![The XL Quick Mix widget on the iPhone Home Screen, with Rain and Fan turned on and minus and plus buttons beside every sound.](../../assets/guides/control-blankie-anywhere/iphone-quick-mix-widget.png)
+
+## Widgets on Mac
+
+Right-click an empty area of your desktop, choose **Edit Widgets** and search for **Blankie**. The same four widgets work on the Mac. Click a preset or sound to play it without opening Blankie, even when Blankie isn't running. Click anywhere else on a widget to open Blankie.
 
 ## Siri on iPhone and iPad
 

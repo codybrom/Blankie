@@ -17,48 +17,29 @@ import os
 
     @MainActor
     func showEditSoundsInterface() {
-      guard let interfaceController = currentInterfaceController else { return }
+      guard let navigator else { return }
 
       let editTemplate = PresetEditTemplate.createTemplate()
 
       currentEditTemplate = editTemplate
       currentEditPresetID = PresetManager.shared.currentPreset?.id
 
-      interfaceController.pushTemplate(editTemplate, animated: true) { success, error in
-        if success {
-          Logger.carPlay.debug("CarPlay: Successfully showed edit sounds interface")
-        } else {
-          Logger.carPlay.error(
-            "CarPlay: Failed to show edit sounds interface: \(error?.localizedDescription ?? "unknown error", privacy: .public)"
-          )
-        }
-      }
+      navigator.push(editTemplate, action: "show edit sounds")
     }
 
     @MainActor
     func showVolumeAdjustment(for sound: Sound) {
-      guard let interfaceController = currentInterfaceController else { return }
-
-      let volumeTemplate = PresetEditTemplate.createVolumeAdjustmentTemplate(for: sound)
-
-      interfaceController.pushTemplate(
-        volumeTemplate,
-        animated: true,
-        completion: nil
-      )
+      guard let navigator else { return }
+      navigator.push(
+        PresetEditTemplate.createVolumeAdjustmentTemplate(for: sound),
+        action: "show volume adjustment")
     }
 
     @MainActor
     func showTurnOnOptions(for sound: Sound) {
-      guard let interfaceController = currentInterfaceController else { return }
-
-      let turnOnTemplate = PresetEditTemplate.createTurnOnTemplate(for: sound)
-
-      interfaceController.pushTemplate(
-        turnOnTemplate,
-        animated: true,
-        completion: nil
-      )
+      guard let navigator else { return }
+      navigator.push(
+        PresetEditTemplate.createTurnOnTemplate(for: sound), action: "show turn-on options")
     }
 
     /// Whether the open edit stack still edits the live mix of the preset it was
@@ -89,19 +70,17 @@ import os
         currentEditPresetID = nil
       }
       guard let editTemplate = currentEditTemplate,
-        let interfaceController = currentInterfaceController,
-        let index = interfaceController.templates.firstIndex(where: { $0 === editTemplate }),
+        let navigator,
+        let index = navigator.templates.firstIndex(where: { $0 === editTemplate }),
         index > 0
       else { return }
-      interfaceController.pop(
-        to: interfaceController.templates[index - 1], animated: true, completion: nil)
+      navigator.popBack(to: navigator.templates[index - 1], action: "close the edit stack")
     }
 
     @MainActor
     func popAndRefreshEditTemplate() {
-      guard let interfaceController = currentInterfaceController else { return }
-
-      interfaceController.popTemplate(animated: true) { [weak self] _, _ in
+      guard let navigator else { return }
+      navigator.popTop(action: "close a sound's editor") { [weak self] in
         if let editTemplate = self?.currentEditTemplate {
           PresetEditTemplate.updateTemplate(editTemplate)
         }

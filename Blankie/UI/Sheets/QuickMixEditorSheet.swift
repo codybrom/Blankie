@@ -27,7 +27,7 @@ import SwiftUI
         List {
           Section {
             Text(
-              "Quick Mix is a simple soundboard for quick access in CarPlay and Home Screen widgets. Unlike presets, it doesn't remember your sounds or volume levels."
+              "Quick Mix is a simple soundboard for quick access in CarPlay and Home Screen widgets. Unlike presets, it doesn’t remember your sounds or volume levels."
             )
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -56,7 +56,7 @@ import SwiftUI
                 if let sound = audioManager.sounds.first(where: { $0.fileName == fileName }) {
                   HStack(spacing: 12) {
                     Image(systemName: sound.systemIconName)
-                      .foregroundColor(.accentColor)
+                      .foregroundStyle(.primary)
                       .frame(width: 20)
                       .accessibilityHidden(true)
                     Text(sound.localizedTitle)
@@ -156,7 +156,7 @@ import SwiftUI
           } label: {
             HStack(spacing: 12) {
               Image(systemName: sound.systemIconName)
-                .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .frame(width: 20)
                 .accessibilityHidden(true)
               Text(sound.localizedTitle)

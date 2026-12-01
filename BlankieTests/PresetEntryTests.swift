@@ -264,6 +264,31 @@ import Testing
     audioManager.exitSingleSoundWithoutResuming()
   }
 
+  /// A Pause still showing on the active tile after the app was killed pauses the
+  /// cold app instead of toggling it into playback. Its Play glyph still resumes.
+  @Test func activeTileFollowsItsDrawnGlyph() async throws {
+    let (a, b) = makeSounds()
+    await install([preset("Entry Stale Pause", selecting: [a.fileName], from: [a, b])])
+    audioManager.setGlobalPlaybackState(false)
+    let token = try #require(audioManager.currentFavoriteToken)
+
+    _ = try await WidgetPlayFavoriteIntent(favoriteToken: token, pauses: true).perform()
+    #expect(!audioManager.isGloballyPlaying)
+
+    _ = try await WidgetPlayFavoriteIntent(favoriteToken: token).perform()
+    #expect(audioManager.isGloballyPlaying)
+    audioManager.setGlobalPlaybackState(false)
+  }
+
+  /// The Now Playing widget's stale Pause can't start playback either.
+  @Test func widgetPauseButtonNeverStartsPlayback() async throws {
+    _ = makeSounds()
+    audioManager.setGlobalPlaybackState(false)
+
+    _ = try await WidgetSetPlaybackIntent(play: false).perform()
+    #expect(!audioManager.isGloballyPlaying)
+  }
+
   // MARK: - Siri and single sound
 
   /// Siri plays a sound on its own the way Favorites does, without adding it to the active preset
@@ -540,20 +565,19 @@ import Testing
       audioManager.enterPreviewMode(for: preview)
       #expect(audioManager.audioSessionObserversSetup)
       #expect(audioManager.previewModeSound === preview)
-      let note =
-        disconnect
-        ? Notification(
-          name: AVAudioSession.routeChangeNotification,
-          userInfo: [
-            AVAudioSessionRouteChangeReasonKey:
-              AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
-          ])
-        : Notification(
-          name: AVAudioSession.interruptionNotification,
-          userInfo: [
-            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.began.rawValue
-          ])
-      NotificationCenter.default.post(note)
+      if disconnect {
+        NotificationCenter.default.post(
+          Notification(
+            name: AVAudioSession.routeChangeNotification,
+            userInfo: [
+              AVAudioSessionRouteChangeReasonKey:
+                AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+            ]))
+      } else {
+        // iOS 27's deactivation notice carries a context tests can't create, so
+        // this drives the handler both notifications feed.
+        audioManager.handleInterruptionBegan()
+      }
       #expect(audioManager.previewModeSound == nil)
       #expect(!audioManager.isGloballyPlaying)
       #expect(!audioManager.wasPlayingWhenInterrupted)
@@ -561,17 +585,21 @@ import Testing
 
     @Test func resetConfigurationDoesNotActivateUntilPlaybackIsRequested() {
       var configurations: [AVAudioSession.CategoryOptions] = []
+      var policies: [AVAudioSession.RouteSharingPolicy] = []
       var activations: [Bool] = []
       let session = AudioSessionManager(
-        setCategory: { category, mode, options in
+        setCategory: { category, mode, policy, options in
           #expect(category == .playback)
           #expect(mode == .default)
+          policies.append(policy)
           configurations.append(options)
         },
         setActive: { active, _ in activations.append(active) })
       session.reapplyConfiguration(mixWithOthers: true, isCarPlayConnected: false)
       session.reapplyConfiguration(mixWithOthers: true, isCarPlayConnected: true)
       #expect(configurations == [[.mixWithOthers], []])
+      // Exclusive playback joins the long-form route, which allows no options.
+      #expect(policies == [.default, .longFormAudio])
       #expect(activations.isEmpty)
       session.reactivateForForeground(
         mixWithOthers: false, isCarPlayConnected: false, isPlaying: false)

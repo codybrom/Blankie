@@ -42,7 +42,7 @@ import os
       // Presets get favorite and edit. Quick Mix isn't favoritable, so it gets the timer only.
       if let singleSound = AudioManager.shared.singleSound {
         let favoriteButton = Self.favoriteButton(
-          for: GlobalSettings.singleToken(forFileName: singleSound.fileName)
+          for: PlayableItem.single(fileName: singleSound.fileName).token
         ) { [weak self] in self?.updateNowPlayingButtons() }
 
         nowPlayingTemplate.updateNowPlayingButtons([favoriteButton, timerButton])
@@ -103,26 +103,43 @@ import os
     /// Push the timer duration picker onto the Now Playing screen.
     @MainActor
     func showTimerOptions() {
-      guard let interfaceController = currentInterfaceController else { return }
+      guard let navigator else { return }
       let template = TimerOptionsTemplate.createTemplate()
       currentTimerTemplate = template
-      interfaceController.pushTemplate(template, animated: true, completion: nil)
+      navigator.push(template, action: "show timer options")
     }
 
     /// Pop the timer picker after a duration is chosen or the timer is canceled.
     @MainActor
     func popTimerOptions() {
-      guard let interfaceController = currentInterfaceController else { return }
+      guard let navigator else { return }
       currentTimerTemplate = nil
-      interfaceController.popTemplate(animated: true, completion: nil)
+      navigator.popTop(action: "close timer options")
     }
 
     /// Composes a "timer with a clock badge" glyph (SF Symbols has no
     /// timer.badge.clock), mirroring globe.badge.clock. The clear knockout ring
-    /// keeps the badge readable after CarPlay's monochrome retint.
+    /// keeps the badge readable after CarPlay's monochrome retint. Drawn at the car's
+    /// scale in light and dark, so it follows the car's appearance.
     private static func timerBadgeClockImage() -> UIImage {
+      let asset = UIImageAsset()
+      var light: UIImage?
+      for style in [UIUserInterfaceStyle.light, .dark] {
+        let traits = UITraitCollection { traits in
+          traits.userInterfaceStyle = style
+          traits.displayScale = CarPlayArtwork.renderScale
+        }
+        var image = UIImage()
+        traits.performAsCurrent { image = timerBadgeClockRender(traits: traits) }
+        asset.register(image, with: traits)
+        if style == .light { light = image }
+      }
+      return light ?? UIImage()
+    }
+
+    private static func timerBadgeClockRender(traits: UITraitCollection) -> UIImage {
       let side: CGFloat = 64
-      let format = UIGraphicsImageRendererFormat.preferred()
+      let format = UIGraphicsImageRendererFormat(for: traits)
       format.opaque = false
       let renderer = UIGraphicsImageRenderer(
         size: CGSize(width: side, height: side), format: format)
@@ -132,7 +149,8 @@ import os
           let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
           guard
             let symbol = UIImage(systemName: name, withConfiguration: config)?
-              .withTintColor(.label, renderingMode: .alwaysOriginal)
+              .withTintColor(
+                UIColor.label.resolvedColor(with: traits), renderingMode: .alwaysOriginal)
           else { return }
           let size = symbol.size
           let scale = min(rect.width / size.width, rect.height / size.height)

@@ -73,7 +73,10 @@ private struct FavoriteRowView: View {
   var usesSelectionBorder: Bool = true
 
   var body: some View {
-    Button(intent: WidgetPlayFavoriteIntent(favoriteToken: favorite.token)) {
+    Button(
+      intent: WidgetPlayFavoriteIntent(
+        favoriteToken: favorite.token, pauses: isActive && isPlaying)
+    ) {
       HStack(spacing: 8) {
         WidgetArtwork(
           thumbnailKey: favorite.thumbnailKey, fallbackIcon: favorite.systemIconName,
@@ -140,7 +143,10 @@ private struct SingleFavoriteView: View {
   var body: some View {
     GeometryReader { geometry in
       let side = min(geometry.size.height, geometry.size.width * 0.38)
-      Button(intent: WidgetPlayFavoriteIntent(favoriteToken: favorite.token)) {
+      Button(
+        intent: WidgetPlayFavoriteIntent(
+          favoriteToken: favorite.token, pauses: isActive && isPlaying)
+      ) {
         HStack(spacing: 14) {
           WidgetArtwork(
             thumbnailKey: favorite.thumbnailKey, fallbackIcon: favorite.systemIconName,
@@ -196,7 +202,10 @@ private struct FavoriteTileView: View {
   let isPlaying: Bool
 
   var body: some View {
-    Button(intent: WidgetPlayFavoriteIntent(favoriteToken: favorite.token)) {
+    Button(
+      intent: WidgetPlayFavoriteIntent(
+        favoriteToken: favorite.token, pauses: isActive && isPlaying)
+    ) {
       GeometryReader { geometry in
         let shape =
           favorite.thumbnailKey == nil
@@ -255,7 +264,7 @@ private struct NowPlayingFooterView: View {
 
       Spacer(minLength: 4)
 
-      Button(intent: ToggleBlankiePlaybackIntent()) {
+      Button(intent: WidgetSetPlaybackIntent(play: !playback.isPlaying)) {
         Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
           .font(.system(size: 11, weight: .bold))
           .foregroundStyle(renderingMode == .accented ? .white : .black)
@@ -293,6 +302,8 @@ struct FavoritesWidgetEntryView: View {
         extraLargeBody
       } else if family == .systemLarge {
         largeBody
+      } else if family == .systemSmall {
+        smallBody
       } else {
         mediumBody
       }
@@ -333,6 +344,39 @@ struct FavoritesWidgetEntryView: View {
             .frame(height: height)
           }
         }
+      }
+    }
+  }
+
+  /// Up to four artwork tiles, two to a row, with no names or player (the small size has
+  /// no room for them).
+  private var smallBody: some View {
+    let shown = Array(entry.snapshot.favorites.prefix(4))
+    return GeometryReader { geometry in
+      if shown.isEmpty {
+        EmptyFavoritesView()
+      } else {
+        // Tiles per row for one to four favorites. One fills the widget.
+        let rowCounts = [[1], [2], [2, 1], [2, 2]][shown.count - 1]
+        let columns = CGFloat(shown.count == 1 ? 1 : 2)
+        let side = max(
+          0, (min(geometry.size.width, geometry.size.height) - (columns - 1) * 8) / columns)
+        VStack(spacing: 8) {
+          ForEach(rowCounts.indices, id: \.self) { row in
+            let start = rowCounts.prefix(row).reduce(0, +)
+            HStack(spacing: 8) {
+              ForEach(Array(shown.dropFirst(start).prefix(rowCounts[row]))) { favorite in
+                FavoriteTileView(
+                  favorite: favorite,
+                  isActive: favorite.token == entry.snapshot.playback.activeToken,
+                  isPlaying: entry.snapshot.playback.isPlaying
+                )
+                .frame(width: side, height: side)
+              }
+            }
+          }
+        }
+        .frame(width: geometry.size.width, height: geometry.size.height)
       }
     }
   }
@@ -451,10 +495,14 @@ struct FavoritesWidget: Widget {
       kind: kind, intent: WidgetAppearanceIntent.self, provider: FavoritesProvider()
     ) { entry in
       FavoritesWidgetEntryView(entry: entry)
+        #if os(macOS)
+          // A plain launch doesn't reopen a closed Mac window, but a link does.
+          .widgetURL(URL(string: "blankie://open"))
+        #endif
     }
     .configurationDisplayName("Favorites")
-    .description("Your favorited presets and sounds, plus a mini player.")
-    .supportedFamilies(interactiveWidgetFamilies)
+    .description("Your favorited presets and sounds.")
+    .supportedFamilies([.systemSmall] + interactiveWidgetFamilies)
   }
 }
 
@@ -472,6 +520,36 @@ struct FavoritesWidget: Widget {
         WidgetFavorite(
           token: "allSounds", displayName: "All Blankie Sounds", systemIconName: "square.grid.2x2",
           thumbnailKey: nil, accentColorName: nil, subtitle: nil)
+      ],
+      quickMixSounds: [],
+      pinnableItems: [],
+      defaultAccentColorName: "blue"))
+}
+
+#Preview(as: .systemSmall) {
+  FavoritesWidget()
+} timeline: {
+  FavoritesEntry(
+    date: .now,
+    snapshot: WidgetSnapshot(
+      playback: WidgetPlaybackState(
+        isPlaying: true, title: "Rain", subtitle: nil,
+        soundSystemIconNames: ["cloud.rain.fill"], thumbnailKey: nil, activeToken: "rain",
+        accentColorName: "blue"),
+      favorites: [
+        WidgetFavorite(
+          token: "rain", displayName: "Rain", systemIconName: "cloud.rain.fill",
+          thumbnailKey: nil, accentColorName: nil, subtitle: nil),
+        WidgetFavorite(
+          token: "waves", displayName: "Waves", systemIconName: "water.waves",
+          thumbnailKey: nil, accentColorName: nil, subtitle: nil),
+        WidgetFavorite(
+          token: "fireplace", displayName: "Fireplace", systemIconName: "fireplace",
+          thumbnailKey: nil, accentColorName: nil, subtitle: nil),
+        WidgetFavorite(
+          token: "allSounds", displayName: "All Blankie Sounds",
+          systemIconName: "square.grid.2x2", thumbnailKey: nil, accentColorName: nil,
+          subtitle: nil),
       ],
       quickMixSounds: [],
       pinnableItems: [],
