@@ -303,15 +303,34 @@ final class SoundPlayer: EngineSoundPlayer {
 
   // MARK: - Playback
 
+  /// Whether a chain of connections carries `node` to the engine's output node.
+  private static func reachesOutput(_ node: AVAudioNode, in engine: AVAudioEngine) -> Bool {
+    var frontier = [node]
+    var seen = Set<ObjectIdentifier>()
+    while let current = frontier.popLast() {
+      if current === engine.outputNode { return true }
+      guard seen.insert(ObjectIdentifier(current)).inserted else { continue }
+      for bus in 0..<current.numberOfOutputs {
+        frontier += engine.outputConnectionPoints(for: current, outputBus: bus).compactMap(\.node)
+      }
+    }
+    return false
+  }
+
   /// Starts playback from `fromFrame`, flushing any prior schedule so a resume is a
   /// clean reschedule even after an engine stop or rebuild. Needs a running engine.
   func play(fromFrame: AVAudioFramePosition) {
     // -[AVAudioPlayerNode play] raises an Obj-C exception (uncatchable in Swift) when
-    // the node isn't attached to a running engine. Callers attach() and ensureRunning()
-    // first. This guard turns a stale graph into a no-op.
+    // the node isn't attached to a running engine, or when nothing carries it to the
+    // output ("disconnected state"). This guard turns a stale graph into a no-op.
     guard let nodeEngine = node.engine, nodeEngine.isRunning else {
       Logger.sounds.error(
         "SoundPlayer: play(fromFrame:) skipped — node not attached to a running engine")
+      return
+    }
+    guard Self.reachesOutput(node, in: nodeEngine) else {
+      Logger.sounds.error(
+        "SoundPlayer: play(fromFrame:) skipped — node has no path to the output")
       return
     }
 

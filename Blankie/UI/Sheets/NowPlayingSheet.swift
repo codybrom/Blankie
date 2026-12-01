@@ -1722,8 +1722,9 @@ import SwiftUI
           name: AVAudioSession.routeChangeNotification, object: nil)
       }
 
-      @objc private func routeChanged() {
-        DispatchQueue.main.async { [weak self] in self?.update() }
+      /// Route changes arrive on a background thread.
+      @objc nonisolated private func routeChanged() {
+        Task { @MainActor [weak self] in self?.update() }
       }
 
       private func update() {
