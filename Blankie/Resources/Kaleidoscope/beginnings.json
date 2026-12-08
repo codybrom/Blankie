@@ -5,7 +5,7 @@
   "glassSeed": "kaleidoscope-growing",
   "glassColors": ["#61BB46", "#FDB827", "#F5821F", "#E03A3E", "#963D97", "#009DDC", "#F5F5F0"],
   "systemIconName": "camera.macro",
-  "lufs": -22.33,
+  "lufs": -26.34,
   "source": {
     "title": "Beginnings",
     "author": "Cody Bromley (for Blankie)",
@@ -18,7 +18,7 @@
   "layers": [
     {
       "name": "Sub",
-      "gainDB": 0,
+      "gainDB": -6,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
@@ -62,7 +62,7 @@
     },
     {
       "name": "Bass",
-      "gainDB": 0,
+      "gainDB": -6,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
@@ -198,7 +198,7 @@
     },
     {
       "name": "Low Mid",
-      "gainDB": 0,
+      "gainDB": 3,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
@@ -278,7 +278,7 @@
     },
     {
       "name": "Mid",
-      "gainDB": 0,
+      "gainDB": 3,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
@@ -358,7 +358,7 @@
     },
     {
       "name": "High Mid",
-      "gainDB": 0,
+      "gainDB": 3,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
@@ -438,7 +438,7 @@
     },
     {
       "name": "Presence",
-      "gainDB": 0,
+      "gainDB": 3,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
@@ -518,7 +518,7 @@
     },
     {
       "name": "Shimmer",
-      "gainDB": 0,
+      "gainDB": 3,
       "motionDepth": 0.9,
       "motionSpeed": 0.85,
       "detuneCents": 5,
