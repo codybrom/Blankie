@@ -35,6 +35,11 @@ struct WhatsNewView: View {
     WhatsNew.releases.first { $0.version == selectedVersion } ?? WhatsNew.releases[0]
   }
 
+  /// The website's changelog at the selected release. Its anchors use the full version ("v2.2.0").
+  private var changelogURL: URL {
+    URL(string: "https://blankie.rest/changelog/#v\(selectedVersion).0")!
+  }
+
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 28) {
@@ -42,6 +47,13 @@ struct WhatsNewView: View {
         ForEach(selectedRelease.items) { item in
           itemRow(item)
         }
+        Link(destination: changelogURL) {
+          Text("\(Text("Full Changelog")) \(Image(systemName: "arrow.up.right"))")
+        }
+        .font(.subheadline)
+        .tint(accent)
+        .handCursor()
+        .accessibilityLabel(Text("Full Changelog"))
         #if DEBUG
           // Testing only: brings the Library card back after it's been seen or closed.
           Button {
