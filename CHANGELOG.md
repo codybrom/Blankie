@@ -21,7 +21,7 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
 - **Search the Library (iPhone)** - A new **Search** tab finds any preset, Kaleidoscope or sound by name.
 - **Start a mix from any sound** - Playing one sound on its own? Tap **+** to add another and hear them together. Save it as a preset, or let it go.
 - **An equalizer for each sound** - When a sound is almost right, open its editor and tap **Equalizer**. Pick a preset like **Reduce Bass** or **Old Radio**, or drag the seven bands yourself while the sound plays. It works on built-in sounds, your own imports and Kaleidoscopes, and it travels with the presets you share. Thanks to **Delphi** for the suggestion.
-- **What's New** - Each update's highlights now live in **Settings → What's New**, and a card at the top of the Library points you there after an update. On the Mac, it's also in **Blankie → What's New**. You can open the page from a `blankie://whatsnew` link too.
+- **What's New** - Each update's highlights now live in **Settings → What's New**, and a card at the top of the Library points you there after an update. On the Mac, it's also in **Blankie → What's New**. You can open the page from a `blankie://whatsnew` link too. **Full Changelog** at the bottom opens every change in the release you're viewing on blankie.rest.
 - **On-device translation** - What's New and the software license (**About → Software License**) are written in English. If Blankie is set to a language other than English, Apple's translation on your device can show them in your language (where available).
 - **Widgets on Mac** - Blankie's Now Playing, Favorites, Quick Mix and Pinned Sound widgets now work on the Mac too. Add them to your desktop, then click a preset or sound to play it without opening Blankie. Thanks to **ke0pci** and **rosenkrieger** for the suggestion.
 - **A small Favorites widget** - The Favorites widget now comes in a small size that holds up to four of your favorites.
@@ -41,6 +41,9 @@ Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that
 
 ### Fixed
 
+- Blankie no longer crashes on iPhone and iPad when Low Power Mode turns on or audio moves to headphones or another speaker. A rare crash when audio switches devices is also fixed on Mac.
+- At the largest accessibility text sizes, first-run setup now scrolls, so the sound list shows up, every step can be finished and no text is cut off.
+- The loudest moments of boosted sounds like Fireplace no longer go past full scale on their way to your speakers, which could crackle on some devices. Quieter mixes play exactly as before.
 - Tapping Pause on a widget after Blankie was force-quit no longer starts playback.
 - Choosing a sound or preset in Spotlight plays it, instead of only opening Blankie.
 - First-run setup and the sound credits in About now sort sounds by the names you see.
