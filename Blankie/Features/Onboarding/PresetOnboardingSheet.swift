@@ -21,8 +21,15 @@ struct PresetOnboardingSheet: View {
   @State private var isGeneratingName = false
   @State private var aiAvailable = false
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   private let steps = OnboardingStep.allSteps
+
+  /// `initialStep` lets previews open on a later step.
+  init(isPresented: Binding<Bool>, initialStep: Int = 0) {
+    _isPresented = isPresented
+    _currentStep = State(initialValue: initialStep)
+  }
 
   // macOS resolves text styles smaller than iOS (body is 13pt vs 17pt), so
   // the onboarding copy steps up one style there to read well at sheet scale.
@@ -106,11 +113,27 @@ struct PresetOnboardingSheet: View {
 
   // MARK: - Step Views
 
+  /// At accessibility text sizes a step doesn't fit on screen, so it scrolls.
   @ViewBuilder
   private func stepView(for step: OnboardingStep, at _: Int) -> some View {
-    VStack(alignment: .leading, spacing: 24) {
-      Spacer()
+    if dynamicTypeSize.isAccessibilitySize {
+      ScrollView {
+        stepContent(for: step)
+          .padding(.horizontal, 20)
+          .padding(.vertical, 24)
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 24) {
+        Spacer()
+        stepContent(for: step)
+        Spacer()
+      }
+      .padding(.horizontal, 35)
+    }
+  }
 
+  private func stepContent(for step: OnboardingStep) -> some View {
+    VStack(alignment: .leading, spacing: 24) {
       VStack(alignment: .leading, spacing: 24) {
         step.imageView
           .font(.system(size: 80))
@@ -161,10 +184,7 @@ struct PresetOnboardingSheet: View {
         }
       }
       .padding(.top, 24)
-
-      Spacer()
     }
-    .padding(.horizontal, 35)
   }
 
   // MARK: - Step Content
@@ -197,16 +217,24 @@ struct PresetOnboardingSheet: View {
         .font(hintFont)
         .foregroundStyle(selectedSounds.count >= 2 ? Color.secondary : Color.red)
 
-      ScrollView {
-        LazyVStack(spacing: 12) {
-          ForEach(audioManager.sounds.filter { !$0.isCustom }.sortedByLocalizedTitle()) { sound in
-            soundSelectionRow(for: sound)
-          }
-        }
-        .padding(.horizontal, 20)
+      // The whole step scrolls at accessibility sizes, so the list joins that scroll.
+      if dynamicTypeSize.isAccessibilitySize {
+        soundList
+      } else {
+        ScrollView { soundList }
+          .frame(maxHeight: 300)
       }
-      .frame(maxHeight: 300)
     }
+  }
+
+  private var soundList: some View {
+    LazyVStack(spacing: 12) {
+      ForEach(audioManager.sounds.filter { !$0.isCustom }.sortedByLocalizedTitle()) { sound in
+        soundSelectionRow(for: sound)
+      }
+    }
+    // Accessibility sizes give the names the full width.
+    .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : 20)
   }
 
   private func soundSelectionRow(for sound: Sound) -> some View {
@@ -230,10 +258,12 @@ struct PresetOnboardingSheet: View {
           )
           .accessibilityHidden(true)
 
-        Image(systemName: sound.systemIconName)
-          .font(.system(size: 20))
-          .foregroundStyle(isSelected ? .primary : .secondary)
-          .accessibilityHidden(true)
+        if !dynamicTypeSize.isAccessibilitySize {
+          Image(systemName: sound.systemIconName)
+            .font(.system(size: 20))
+            .foregroundStyle(isSelected ? .primary : .secondary)
+            .accessibilityHidden(true)
+        }
 
         VStack(alignment: .leading, spacing: 4) {
           Text(sound.localizedTitle)
@@ -417,7 +447,7 @@ struct PresetOnboardingSheet: View {
     Button {
       skipOnboarding()
     } label: {
-      Text("Skip").fixedSize(horizontal: oneLine, vertical: false)
+      Text("Skip").fixedSize(horizontal: oneLine, vertical: !oneLine)
     }
     .buttonStyle(.bordered)
     .keyboardShortcut(.cancelAction)
@@ -433,7 +463,7 @@ struct PresetOnboardingSheet: View {
       } label: {
         Label("Back", systemImage: "chevron.left")
           .font(.body)
-          .fixedSize(horizontal: oneLine, vertical: false)
+          .fixedSize(horizontal: oneLine, vertical: !oneLine)
       }
       .buttonStyle(.bordered)
     }
@@ -459,7 +489,7 @@ struct PresetOnboardingSheet: View {
           .font(.body)
           .foregroundStyle(accentContrastLabel)
           .labelStyle(.trailingIcon)
-          .fixedSize(horizontal: oneLine, vertical: false)
+          .fixedSize(horizontal: oneLine, vertical: !oneLine)
       }
       .buttonStyle(.glassProminent)
       .disabled(
@@ -472,7 +502,7 @@ struct PresetOnboardingSheet: View {
         Label("Create Preset", systemImage: "checkmark")
           .font(.body.weight(.semibold))
           .foregroundStyle(accentContrastLabel)
-          .fixedSize(horizontal: oneLine, vertical: false)
+          .fixedSize(horizontal: oneLine, vertical: !oneLine)
       }
       .buttonStyle(.glassProminent)
       .disabled(presetName.isEmpty)
@@ -698,4 +728,18 @@ extension LabelStyle where Self == TrailingIconLabelStyle {
   NavigationStack {
     PresetOnboardingSheet(isPresented: .constant(true))
   }
+}
+
+#Preview("Sounds") {
+  PresetOnboardingSheet(isPresented: .constant(true), initialStep: 2)
+}
+
+#Preview("Sounds, largest text") {
+  PresetOnboardingSheet(isPresented: .constant(true), initialStep: 2)
+    .environment(\.dynamicTypeSize, .accessibility5)
+}
+
+#Preview("Last step, largest text") {
+  PresetOnboardingSheet(isPresented: .constant(true), initialStep: 4)
+    .environment(\.dynamicTypeSize, .accessibility5)
 }
