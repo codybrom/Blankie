@@ -148,8 +148,8 @@ import SwiftUI
         .disabled(!audioManager.isGloballyPlaying && !audioManager.hasSelectedSounds)
         .accessibilityLabel(audioManager.isGloballyPlaying ? Text("Pause") : Text("Play"))
 
-        // CarPlay owns the volume while connected, like Now Playing.
-        if !audioManager.isCarPlayConnected {
+        // A car owns the volume while connected, like Now Playing.
+        if !audioManager.carOwnsVolume {
           volume
         }
 
@@ -193,7 +193,7 @@ import SwiftUI
             in: 0...1
           )
           .tint(accent)
-          .accessibilityLabel(Text("Blankie Volume with Media"))
+          .accessibilityLabel(Text("Volume with Media"))
         } else {
           SystemVolumeSlider()
             .frame(height: 30)

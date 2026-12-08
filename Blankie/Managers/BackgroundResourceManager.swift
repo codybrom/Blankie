@@ -271,11 +271,11 @@ enum BackgroundResourceError: LocalizedError, Equatable {
   var errorDescription: String? {
     switch self {
     case .offline:
-      return String(localized: "You're offline. Reconnect to download this artwork.")
+      return String(localized: "You’re offline. Reconnect to download this artwork.")
     case .downloadFailed:
-      return String(localized: "This artwork couldn't be downloaded. Try again later.")
+      return String(localized: "This artwork couldn’t be downloaded. Try again later.")
     case .unavailable:
-      return String(localized: "Animated artwork isn't available on this device.")
+      return String(localized: "Animated artwork isn’t available on this device.")
     }
   }
 

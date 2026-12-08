@@ -30,11 +30,11 @@ nonisolated struct ArchiveManifest: Codable {
   let createdDate: Date
   let compatibility: ArchiveCompatibility
 
-  init(blankieVersion: String) {
+  init(blankieVersion: String, compatibility: ArchiveCompatibility = ArchiveCompatibility()) {
     version = "1.0"
     self.blankieVersion = blankieVersion
     createdDate = Date()
-    compatibility = ArchiveCompatibility()
+    self.compatibility = compatibility
   }
 }
 
@@ -44,6 +44,17 @@ nonisolated struct ArchiveCompatibility: Codable {
 
   init() {
     minimumBlankieVersion = "2.0.0"
+    requiredFeatures = []
+  }
+
+  /// What a preset needs to import intact. Older versions have no Kaleidoscopes and
+  /// would leave a playing one out without saying so, so a preset that plays one asks
+  /// for the version that added them.
+  init(soundStates: [PresetState], kaleidoscopeFileNames: Set<String>) {
+    let playsKaleidoscope = soundStates.contains {
+      $0.isSelected && kaleidoscopeFileNames.contains($0.fileName)
+    }
+    minimumBlankieVersion = playsKaleidoscope ? "2.2.0" : "2.0.0"
     requiredFeatures = []
   }
 

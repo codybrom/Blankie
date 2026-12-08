@@ -27,5 +27,6 @@ extension Logger {
   nonisolated static let presets = Logger(subsystem: subsystem, category: "Presets")
   nonisolated static let settings = Logger(subsystem: subsystem, category: "Settings")
   nonisolated static let carPlay = Logger(subsystem: subsystem, category: "CarPlay")
+  nonisolated static let intents = Logger(subsystem: subsystem, category: "Intents")
   nonisolated static let ui = Logger(subsystem: subsystem, category: "UI")
 }

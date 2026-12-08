@@ -53,7 +53,10 @@ extension Sound {
 
     // Re-attach (idempotent, and covers engine recreation) and make sure the engine is
     // running, since AVAudioPlayerNode.play() throws otherwise.
-    AudioEngineManager.shared.attach(player)
+    guard AudioEngineManager.shared.attach(player) else {
+      Logger.sounds.error("Sound: Couldn't connect '\(self.fileName, privacy: .public)'")
+      return
+    }
     guard AudioEngineManager.shared.ensureRunning() else {
       Logger.sounds.error(
         "Sound: Engine unavailable for '\(self.fileName, privacy: .public)' - retry scheduled")
@@ -90,8 +93,9 @@ extension Sound {
     }
 
     // Random starts only make sense for looping beds (the loop wraps). A
-    // one-shot started mid-file just loses its beginning.
-    if shouldRandomizeStart && player.loops {
+    // one-shot started mid-file just loses its beginning. Kaleidoscopes have no
+    // timeline, so they always rewind.
+    if shouldRandomizeStart && player.loops && player.duration.isFinite {
       guard player.duration > 0, player.duration.isFinite else {
         Logger.sounds.error(
           "Sound: Cannot randomize start position for '\(self.fileName, privacy: .public)' - invalid duration: \(player.duration, privacy: .public)"

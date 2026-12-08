@@ -37,6 +37,14 @@ final class AudioEngineManager {
   /// Single mix-bus peak limiter between the main mixer and the output.
   private(set) var limiter: AVAudioUnitEffect
 
+  /// Cuts the limiter's output by `limiterHeadroomDB`, matching the pre-gain it adds.
+  private(set) var headroomTrim = AVAudioMixerNode()
+
+  /// The limiter holds samples at 0 dBFS but not the peaks between them (up to +1.3 dBTP
+  /// on boosted Fireplace). Driving it this much hotter and trimming the same amount after
+  /// keeps those peaks under 0 dBTP, while audio below the limiter passes at the same level.
+  static let limiterHeadroomDB: Float = 1.5
+
   /// Experimental 3D environment for spatial sounds (mono inputs only). It lives
   /// alongside the normal chain and feeds the same main mixer.
   private(set) var environment = AVAudioEnvironmentNode()
@@ -44,7 +52,10 @@ final class AudioEngineManager {
 
   /// Registered players keyed by identity. `Sound` owns removal via `detach`.
   /// An explicit registry lets rebuilds enumerate every node.
-  private(set) var registered: [ObjectIdentifier: SoundPlayer] = [:]
+  private(set) var registered: [ObjectIdentifier: any EngineSoundPlayer] = [:]
+  /// Players whose chain failed to connect. The next attach re-wires them, and they
+  /// mustn't play until then (playing a disconnected node crashes).
+  private(set) var unconnected: Set<ObjectIdentifier> = []
 
   /// Set once the main mixer, limiter and output are wired.
   private var limiterConnected = false
@@ -62,6 +73,17 @@ final class AudioEngineManager {
 
   /// Starts the engine. Tests replace it to simulate a start failure.
   var startEngine: (AVAudioEngine) throws -> Void = { try $0.start() }
+
+  /// Connects two nodes. Tests replace it to simulate a failed connection. Before
+  /// OS 27 a bad format raises an exception instead of throwing.
+  var connectNode: (AVAudioEngine, AVAudioNode, AVAudioNode, AVAudioFormat?) throws -> Void = {
+    engine, source, destination, format in
+    if #available(iOS 27.0, macOS 27.0, visionOS 27.0, *) {
+      try engine.connectNode(source, to: destination, format: format)
+    } else {
+      engine.connect(source, to: destination, format: format)
+    }
+  }
 
   /// Set by `AudioManager`: a media-services reset tears down every Sound's
   /// player (without touching selection) for lazy rebuild on next play.
@@ -88,6 +110,7 @@ final class AudioEngineManager {
     engine = AVAudioEngine()
     engine.isAutoShutdownEnabled = true
     limiter = Self.makeLimiter()
+    headroomTrim = AVAudioMixerNode()
     environment = AVAudioEnvironmentNode()
     observeEngineNotifications()
     // The fresh mixer defaults to 1.0, so reapply the user's global volume.
@@ -103,33 +126,75 @@ final class AudioEngineManager {
     description.componentType = kAudioUnitType_Effect
     description.componentSubType = kAudioUnitSubType_PeakLimiter
     description.componentManufacturer = kAudioUnitManufacturer_Apple
-    return AVAudioUnitEffect(audioComponentDescription: description)
+    let limiter = AVAudioUnitEffect(audioComponentDescription: description)
+    setHeadroomPreGain(on: limiter)
+    return limiter
   }
+
+  /// Raises the limiter's pre-gain by `limiterHeadroomDB`. `headroomTrim` takes it back off.
+  static func setHeadroomPreGain(on limiter: AVAudioUnit) {
+    let status = AudioUnitSetParameter(
+      limiter.audioUnit, kLimiterParam_PreGain, kAudioUnitScope_Global, 0, limiterHeadroomDB, 0)
+    if status != noErr {
+      Logger.audio.error("AudioEngineManager: limiter pre-gain failed (OSStatus \(status))")
+    }
+  }
+
+  /// The output volume that undoes the limiter's headroom pre-gain.
+  static var headroomTrimVolume: Float { pow(10, -limiterHeadroomDB / 20) }
 
   // MARK: - Graph attach / detach
 
   /// Attaches a player and wires its chain (idempotent). Spatial players feed the
   /// environment (mono, HRTF-positioned). Others feed their gain node, then the
-  /// main mixer in the file's format (the mixer converts sample rate).
-  func attach(_ player: SoundPlayer) {
+  /// main mixer in the player's format (the mixer converts sample rate).
+  /// Returns false if the chain couldn't connect, so the caller doesn't play it.
+  @discardableResult
+  func attach(_ player: any EngineSoundPlayer) -> Bool {
     let key = ObjectIdentifier(player)
     // Trust the registry only while the node is attached. A teardown can leave
     // a detached node with a stale entry, and playing a detached node crashes.
-    if registered[key] != nil, player.node.engine != nil {
-      return
+    if registered[key] != nil, player.engineNode.engine != nil, !unconnected.contains(key) {
+      return true
     }
 
-    if player.node.engine == nil {
-      engine.attach(player.node)
+    if player.engineNode.engine == nil {
+      engine.attach(player.engineNode)
     }
-    connectPlayerChain(player)
+    let connected = connectPlayerChain(player)
 
     registered[key] = player
+    return connected
   }
 
-  /// Wires (or re-wires after a rebuild) a player's output chain.
-  func connectPlayerChain(_ player: SoundPlayer) {
-    if player.isSpatial {
+  /// Connects two nodes and returns whether it worked. On OS 27 a bad format fails
+  /// with a logged error rather than an exception that would end the app.
+  private func connectNodes(
+    _ source: AVAudioNode, to destination: AVAudioNode, format: AVAudioFormat?
+  ) -> Bool {
+    do {
+      try connectNode(engine, source, destination, format)
+    } catch {
+      Logger.audio.error(
+        "AudioEngineManager: Couldn't connect \(source) to \(destination): \(error, privacy: .public)"
+      )
+      return false
+    }
+    return true
+  }
+
+  /// Wires (or re-wires after a rebuild) a player's output chain, and records
+  /// whether it connected.
+  @discardableResult
+  func connectPlayerChain(_ player: any EngineSoundPlayer) -> Bool {
+    let connected = connectChain(of: player)
+    let key = ObjectIdentifier(player)
+    if connected { unconnected.remove(key) } else { unconnected.insert(key) }
+    return connected
+  }
+
+  private func connectChain(of player: any EngineSoundPlayer) -> Bool {
+    if let player = player as? SoundPlayer, player.isSpatial {
       // Buffered spatial sounds carry their mono fold. Streamed ones play a
       // rendered mono cache, so the file's own format is already mono.
       let format: AVAudioFormat
@@ -137,48 +202,55 @@ final class AudioEngineManager {
       case .buffered(let mono): format = mono.format
       case .streaming: format = player.file.processingFormat
       }
-      connectEnvironmentIfNeeded()
-      engine.connect(player.node, to: environment, format: format)
+      // A spatial player is only connected if the environment reaches the mixer too.
+      guard connectEnvironmentIfNeeded(),
+        connectNodes(player.node, to: environment, format: format)
+      else { return false }
       player.node.renderingAlgorithm = .HRTFHQ
       player.node.position = player.spatialPosition ?? Self.spatialPosition(for: player.sourceName)
+      return true
     } else {
       if player.gain.engine == nil {
         engine.attach(player.gain)
       }
-      let format = player.file.processingFormat
-      engine.connect(player.node, to: player.gain, format: format)
-      engine.connect(player.gain, to: engine.mainMixerNode, format: format)
+      let format = player.connectionFormat
+      return connectNodes(player.engineNode, to: player.gain, format: format)
+        && connectNodes(player.gain, to: engine.mainMixerNode, format: format)
     }
   }
 
   /// Stops a player, disconnects and detaches its nodes, and forgets it.
-  func detach(_ player: SoundPlayer) {
+  func detach(_ player: any EngineSoundPlayer) {
     let key = ObjectIdentifier(player)
     guard registered[key] != nil else { return }
 
     player.stop()
-    engine.disconnectNodeOutput(player.node)
-    engine.detach(player.node)
+    engine.disconnectNodeOutput(player.engineNode)
+    engine.detach(player.engineNode)
     if player.gain.engine != nil {
       engine.disconnectNodeOutput(player.gain)
       engine.detach(player.gain)
     }
 
     registered[key] = nil
+    unconnected.remove(key)
   }
 
   // MARK: - Spatial environment
 
-  /// Wires the 3D environment into the main mixer once.
-  func connectEnvironmentIfNeeded() {
-    guard !environmentConnected else { return }
+  /// Wires the 3D environment into the main mixer once. Returns false if that edge
+  /// failed, leaving it unmarked so the next spatial player tries again.
+  @discardableResult
+  func connectEnvironmentIfNeeded() -> Bool {
+    guard !environmentConnected else { return true }
 
     if environment.engine == nil {
       engine.attach(environment)
     }
-    engine.connect(environment, to: engine.mainMixerNode, format: nil)
+    guard connectNodes(environment, to: engine.mainMixerNode, format: nil) else { return false }
     applyHeadTrackingSetting()
     environmentConnected = true
+    return true
   }
 
   /// Applies the session's head-tracking mode to the live environment node
@@ -224,18 +296,27 @@ final class AudioEngineManager {
 
   // MARK: - Limiter chain
 
-  /// Wires the main mixer through the limiter to the output once. A nil format
-  /// lets each edge adopt the hardware format across sample-rate switches.
-  func connectLimiterChainIfNeeded() {
-    guard !limiterConnected else { return }
+  /// Wires the main mixer through the limiter and its trim to the output once. A nil format
+  /// lets each edge adopt the hardware format across sample-rate switches. Returns
+  /// false if an edge failed, leaving the chain unmarked for the next try.
+  @discardableResult
+  func connectLimiterChainIfNeeded() -> Bool {
+    guard !limiterConnected else { return true }
 
     if limiter.engine == nil {
       engine.attach(limiter)
     }
-    engine.connect(engine.mainMixerNode, to: limiter, format: nil)
-    engine.connect(limiter, to: engine.outputNode, format: nil)
+    if headroomTrim.engine == nil {
+      engine.attach(headroomTrim)
+    }
+    headroomTrim.outputVolume = Self.headroomTrimVolume
+    guard connectNodes(engine.mainMixerNode, to: limiter, format: nil),
+      connectNodes(limiter, to: headroomTrim, format: nil),
+      connectNodes(headroomTrim, to: engine.outputNode, format: nil)
+    else { return false }
 
     limiterConnected = true
+    return true
   }
 
   /// Forces the limiter chain to re-wire on the next ensureRunning() (used
@@ -255,7 +336,11 @@ final class AudioEngineManager {
       return true
     }
 
-    connectLimiterChainIfNeeded()
+    // Without its output chain the engine would start silent.
+    guard connectLimiterChainIfNeeded() else {
+      scheduleStartRetry()
+      return false
+    }
     engine.prepare()
 
     do {

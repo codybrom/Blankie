@@ -44,11 +44,9 @@ struct SettingsView: View {
   #if os(iOS)
     @State private var showingAppIconPicker = false
   #endif
-  #if os(macOS)
-    /// Holds the sub-page flags, app-level so About Blankie in the menu bar can
-    /// open straight to About.
-    @ObservedObject private var appState = AppState.shared
-  #endif
+  /// Holds the sub-page flags, app-level so About Blankie in the menu bar can open
+  /// straight to its page.
+  @ObservedObject private var appState = AppState.shared
   #if os(macOS)
     @State private var showingRestartAlert = false
   #endif
@@ -65,6 +63,17 @@ struct SettingsView: View {
         .foregroundColor(.primary)
     } icon: {
       Image(systemName: "hand.wave.fill")
+        .symbolRenderingMode(.hierarchical)
+        .foregroundColor(globalSettings.customAccentColor ?? .accentColor)
+    }
+  }
+
+  private var whatsNewRowLabel: some View {
+    Label {
+      Text("What’s New")
+        .foregroundColor(.primary)
+    } icon: {
+      Image(systemName: "sparkles")
         .symbolRenderingMode(.hierarchical)
         .foregroundColor(globalSettings.customAccentColor ?? .accentColor)
     }
@@ -118,10 +127,12 @@ struct SettingsView: View {
         }
       #endif
     } else {
-      NavigationStack { settingsForm }
-        #if os(macOS)
-          .frame(width: 500, height: 640)
-        #endif
+      NavigationStack {
+        settingsForm
+      }
+      #if os(macOS)
+        .frame(width: 500, height: 640)
+      #endif
     }
   }
 
@@ -263,7 +274,7 @@ struct SettingsView: View {
               .font(.footnote)
               .foregroundColor(.secondary)
             Link(destination: URL(string: "https://forms.gle/iMhDt41LYSjukuMW8")!) {
-              Text("Have Feedback?")
+              Text("Send Feedback")
             }
             .font(.subheadline)
             // Borderless keeps the Link its own tap target inside the row.
@@ -294,6 +305,29 @@ struct SettingsView: View {
             AboutView()
           } label: {
             aboutRowLabel
+          }
+        #endif
+
+        #if os(macOS)
+          Button {
+            appState.showingWhatsNew = true
+          } label: {
+            HStack {
+              whatsNewRowLabel
+              Spacer()
+              Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            }
+            .formRowLabel()
+          }
+          .formRowButtonStyle()
+        #else
+          NavigationLink {
+            WhatsNewView()
+          } label: {
+            whatsNewRowLabel
           }
         #endif
 
@@ -739,7 +773,7 @@ private struct PlaybackSettingsSection: View {
         .disabled(audioManager.isCarPlayConnected)
         .tint(globalSettings.customAccentColor ?? .accentColor)
 
-        Text("When enabled, Blankie plays alongside other apps, but can't use media controls.")
+        Text("When enabled, Blankie plays alongside other apps, but can’t use media controls.")
           .font(.caption)
           .foregroundColor(.secondary)
 
@@ -772,7 +806,7 @@ private struct PlaybackSettingsSection: View {
           .padding(.vertical, 4)
 
         HStack {
-          Text("Blankie Volume with Media")
+          Text("Volume with Media")
             .font(.subheadline)
           Spacer()
           Text(
@@ -791,7 +825,7 @@ private struct PlaybackSettingsSection: View {
           in: 0.0...1.0
         )
         .tint(globalSettings.customAccentColor ?? .accentColor)
-        .accessibilityLabel(Text("Blankie Volume with Media"))
+        .accessibilityLabel(Text("Volume with Media"))
         .accessibilityValue(
           Text(
             globalSettings.volumeWithOtherAudio.formatted(.percent.precision(.fractionLength(0)))

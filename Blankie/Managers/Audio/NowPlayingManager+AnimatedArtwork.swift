@@ -13,8 +13,10 @@ import os
   import UIKit
 
   extension NowPlayingManager {
-    @objc func animatedArtworkConditionChanged() {
-      republishCurrentPreset()
+    /// Reduce Motion or Low Power Mode changed. The power-state notification
+    /// arrives on a background thread, so the work hops to the main actor.
+    @objc nonisolated func animatedArtworkConditionChanged() {
+      Task { @MainActor [weak self] in self?.republishCurrentPreset() }
     }
 
     /// A pack finished downloading. Rebuild for whatever preset is current now

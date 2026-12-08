@@ -80,21 +80,10 @@ import os
     }
 
     /// Accent-tinted glyph rasterized into a bitmap. `CPListItem.setImage`
-    /// renders a plain SF Symbol black, so we bake the color into opaque pixels.
+    /// renders a plain SF Symbol black, so the color is baked in.
+    @MainActor
     private static func tinted(_ systemName: String) -> UIImage? {
-      let config = UIImage.SymbolConfiguration(pointSize: 24, weight: .medium)
-      guard
-        let symbol = UIImage(systemName: systemName, withConfiguration: config)?
-          .withTintColor(.carPlayIconTint, renderingMode: .alwaysOriginal)
-      else { return nil }
-
-      let canvas = CGSize(width: 40, height: 40)
-      let renderer = UIGraphicsImageRenderer(size: canvas)
-      return renderer.image { _ in
-        let target = symbol.size
-        symbol.draw(
-          at: CGPoint(x: (canvas.width - target.width) / 2, y: (canvas.height - target.height) / 2))
-      }
+      CarPlayArtwork.glyph(systemName, size: CarPlayArtwork.listIconSize)
     }
 
     /// "Blankie pauses at 10:36 AM", using the timer's fixed stop instant.

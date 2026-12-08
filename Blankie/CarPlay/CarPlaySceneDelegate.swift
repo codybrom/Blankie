@@ -9,13 +9,13 @@ import os
 
 #if CARPLAY_ENABLED && canImport(CarPlay)
 
+  import AVFAudio
   import CarPlay
   import Foundation
   import SwiftData
 
   class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
 
-    private var interfaceController: CPInterfaceController?
     private weak var templateScene: CPTemplateApplicationScene?
 
     override init() {
@@ -28,7 +28,6 @@ import os
       didConnect interfaceController: CPInterfaceController
     ) {
       Logger.carPlay.debug("CarPlay: Scene delegate didConnect called!")
-      self.interfaceController = interfaceController
       templateScene = scene
       applyCarContentStyle(scene.contentStyle)
 
@@ -37,7 +36,13 @@ import os
         SpatialSessionManager.shared.endSessionForCarAudio()
       }
 
-      CarPlayInterfaceController.shared.setInterfaceController(interfaceController)
+      let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
+      let sceneIdentifier = scene.session.persistentIdentifier
+      let host = CarPlayHost.detect(sceneIdentifier: sceneIdentifier, outputs: outputs)
+      Logger.carPlay.notice(
+        "CarPlay: Host \(host == .homeView ? "HomeView" : "car", privacy: .public), scene \(sceneIdentifier, privacy: .public), outputs \(outputs.map(\.rawValue).joined(separator: ","), privacy: .public)"
+      )
+      CarPlayInterfaceController.shared.setInterfaceController(interfaceController, host: host)
     }
 
     func templateApplicationScene(
@@ -45,9 +50,17 @@ import os
       didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
       Logger.carPlay.debug("CarPlay: Disconnected!")
-      self.interfaceController = nil
       templateScene = nil
       CarPlayInterfaceController.shared.disconnect()
+    }
+
+    /// A What's New link can land here while HomeView keeps this scene connected. The phone
+    /// opens the page the next time it's in front.
+    func scene(_ scene: UIScene, openURLContexts urlContexts: Set<UIOpenURLContext>) {
+      if urlContexts.contains(where: { $0.url.scheme == "blankie" && $0.url.host() == "whatsnew" })
+      {
+        AppState.shared.showingWhatsNew = true
+      }
     }
 
     func contentStyleDidChange(_ contentStyle: UIUserInterfaceStyle) {
