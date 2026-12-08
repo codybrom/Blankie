@@ -37,6 +37,14 @@ final class AudioEngineManager {
   /// Single mix-bus peak limiter between the main mixer and the output.
   private(set) var limiter: AVAudioUnitEffect
 
+  /// Cuts the limiter's output by `limiterHeadroomDB`, matching the pre-gain it adds.
+  private(set) var headroomTrim = AVAudioMixerNode()
+
+  /// The limiter holds samples at 0 dBFS but not the peaks between them (up to +1.3 dBTP
+  /// on boosted Fireplace). Driving it this much hotter and trimming the same amount after
+  /// keeps those peaks under 0 dBTP, while audio below the limiter passes at the same level.
+  static let limiterHeadroomDB: Float = 1.5
+
   /// Experimental 3D environment for spatial sounds (mono inputs only). It lives
   /// alongside the normal chain and feeds the same main mixer.
   private(set) var environment = AVAudioEnvironmentNode()
@@ -102,6 +110,7 @@ final class AudioEngineManager {
     engine = AVAudioEngine()
     engine.isAutoShutdownEnabled = true
     limiter = Self.makeLimiter()
+    headroomTrim = AVAudioMixerNode()
     environment = AVAudioEnvironmentNode()
     observeEngineNotifications()
     // The fresh mixer defaults to 1.0, so reapply the user's global volume.
@@ -117,8 +126,22 @@ final class AudioEngineManager {
     description.componentType = kAudioUnitType_Effect
     description.componentSubType = kAudioUnitSubType_PeakLimiter
     description.componentManufacturer = kAudioUnitManufacturer_Apple
-    return AVAudioUnitEffect(audioComponentDescription: description)
+    let limiter = AVAudioUnitEffect(audioComponentDescription: description)
+    setHeadroomPreGain(on: limiter)
+    return limiter
   }
+
+  /// Raises the limiter's pre-gain by `limiterHeadroomDB`. `headroomTrim` takes it back off.
+  static func setHeadroomPreGain(on limiter: AVAudioUnit) {
+    let status = AudioUnitSetParameter(
+      limiter.audioUnit, kLimiterParam_PreGain, kAudioUnitScope_Global, 0, limiterHeadroomDB, 0)
+    if status != noErr {
+      Logger.audio.error("AudioEngineManager: limiter pre-gain failed (OSStatus \(status))")
+    }
+  }
+
+  /// The output volume that undoes the limiter's headroom pre-gain.
+  static var headroomTrimVolume: Float { pow(10, -limiterHeadroomDB / 20) }
 
   // MARK: - Graph attach / detach
 
@@ -273,7 +296,7 @@ final class AudioEngineManager {
 
   // MARK: - Limiter chain
 
-  /// Wires the main mixer through the limiter to the output once. A nil format
+  /// Wires the main mixer through the limiter and its trim to the output once. A nil format
   /// lets each edge adopt the hardware format across sample-rate switches. Returns
   /// false if an edge failed, leaving the chain unmarked for the next try.
   @discardableResult
@@ -283,8 +306,13 @@ final class AudioEngineManager {
     if limiter.engine == nil {
       engine.attach(limiter)
     }
+    if headroomTrim.engine == nil {
+      engine.attach(headroomTrim)
+    }
+    headroomTrim.outputVolume = Self.headroomTrimVolume
     guard connectNodes(engine.mainMixerNode, to: limiter, format: nil),
-      connectNodes(limiter, to: engine.outputNode, format: nil)
+      connectNodes(limiter, to: headroomTrim, format: nil),
+      connectNodes(headroomTrim, to: engine.outputNode, format: nil)
     else { return false }
 
     limiterConnected = true

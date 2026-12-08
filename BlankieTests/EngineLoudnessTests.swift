@@ -83,11 +83,11 @@ import Testing
       "Storm should attenuate to ≈ \(targetLUFS) LUFS, got \(measured)")
   }
 
-  // MARK: - Sample-peak ceiling with limiter
+  // MARK: - Peak ceiling with limiter
 
-  /// The PeakLimiter AU holds samples at its 0 dBFS ceiling. It doesn't look between
-  /// samples, so true peak can still overshoot it.
-  @Test func samplePeakStaysUnderCeilingWithLimiter() async throws {
+  /// The PeakLimiter AU holds samples at its 0 dBFS ceiling but doesn't look between them.
+  /// Its headroom pre-gain and trim keep the peaks between samples under 0 dBTP too.
+  @Test func limiterKeepsSampleAndTruePeakUnderCeiling() async throws {
     let factor = try #require(soundData("fireplace").normalizationFactor)
 
     let buffer: AVAudioPCMBuffer
@@ -101,7 +101,7 @@ import Testing
       )
     }
 
-    // Unlimited, this signal peaks near +14.8 dBTP.
+    // Unlimited, this signal peaks near +15.7 dBTP.
     let channels = try #require(buffer.floatChannelData)
     var samplePeak: Float = 0
     for channel in 0..<Int(buffer.format.channelCount) {
@@ -113,6 +113,32 @@ import Testing
     #expect(
       samplePeakdBFS <= 0.1,
       "Limiter should prevent digital clipping (ceiling ≈ 0 dBFS), got \(samplePeakdBFS) dBFS")
+
+    let truePeak = try #require(AudioAnalyzer.truePeakdBTP(buffer: buffer))
+    #expect(truePeak <= 0, "Peaks between samples should stay under 0 dBTP, got \(truePeak) dBTP")
+  }
+
+  /// The headroom pre-gain and trim cancel out below the limiter, so a sound that never
+  /// reaches it plays at the same level.
+  @Test func audioBelowLimiterKeepsItsLevel() async throws {
+    let factor = try #require(soundData("storm").normalizationFactor)
+    let url = try bundledSoundURL("storm")
+
+    let direct = try EngineRenderHarness.render(
+      fileURL: url, boostDB: 0, attenuation: factor, seconds: renderSeconds, throughLimiter: false)
+    let limited: AVAudioPCMBuffer
+    do {
+      limited = try EngineRenderHarness.render(
+        fileURL: url, boostDB: 0, attenuation: factor, seconds: renderSeconds, throughLimiter: true)
+    } catch EngineRenderError.limiterUnavailable(let status) {
+      try Test.cancel("PeakLimiter AU unavailable in manual rendering (OSStatus \(status)).")
+    }
+
+    let directLUFS = try #require(AudioAnalyzer.integratedLUFS(buffer: direct))
+    let limitedLUFS = try #require(AudioAnalyzer.integratedLUFS(buffer: limited))
+    #expect(
+      abs(limitedLUFS - directLUFS) <= 0.05,
+      "Storm should pass the limiter chain unchanged, got \(directLUFS) → \(limitedLUFS) LUFS")
   }
 
   // MARK: - Synthesized quiet tone (the quiet-custom-import case)
