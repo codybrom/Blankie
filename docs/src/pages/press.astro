@@ -473,7 +473,7 @@ type Asset = {
   pad?: boolean;
   tall?: boolean;
 };
-// The 2.2 App Store screenshots, as {device}-store-{n}.jpg (full-quality JPEG;
+// The 2.2.1 App Store screenshots, as {device}-store-{n}.jpg (full-quality JPEG;
 // the lossless PNGs are in the press-screenshots release zip).
 const storeShots = import.meta.glob<{ default: ImageMetadata }>(
   "../assets/*-store-*.jpg",
@@ -1078,7 +1078,7 @@ const assetGroups: { id: string; title: string; items: Asset[] }[] = [
           <div class="flex shrink-0 flex-wrap gap-2">
             <Button
               size="sm"
-              href="https://github.com/codybrom/blankie/releases/download/press-screenshots/blankie-2.1-screenshots.zip"
+              href="https://github.com/codybrom/blankie/releases/download/press-screenshots/blankie-2.2.1-screenshots.zip"
             >
               <Download size={15} stroke-width={1.75} /> App Store screenshots
             </Button>
