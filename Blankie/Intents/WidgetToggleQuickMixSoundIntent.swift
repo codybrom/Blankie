@@ -11,10 +11,12 @@ import AppIntents
 /// it enters Quick Mix with the tapped sound when Quick Mix isn't active.
 struct WidgetToggleQuickMixSoundIntent: AppIntent, AudioPlaybackIntent {
   static var isDiscoverable: Bool { false }
+  /// A widget tap plays without bringing Blankie forward (or reopening its Mac window).
+  static var supportedModes: IntentModes { .background }
 
   static var title: LocalizedStringResource { "Toggle Quick Mix Sound" }
   static var description: IntentDescription {
-    IntentDescription("Adds or removes a sound from Blankie's Quick Mix.")
+    IntentDescription("Adds or removes a sound from Blankie’s Quick Mix.")
   }
 
   @Parameter(title: "Sound")
@@ -57,6 +59,8 @@ struct WidgetToggleQuickMixSoundIntent: AppIntent, AudioPlaybackIntent {
 /// even when the widget's timeline is out of date.
 struct WidgetAdjustQuickMixVolumeIntent: AppIntent, AudioPlaybackIntent {
   static var isDiscoverable: Bool { false }
+  /// A widget tap plays without bringing Blankie forward (or reopening its Mac window).
+  static var supportedModes: IntentModes { .background }
   static var title: LocalizedStringResource { "Set Sound Volume" }
 
   @Parameter(title: "Sound") var fileName: String

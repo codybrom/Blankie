@@ -273,48 +273,15 @@ final class NowPlayingManager: NowPlayingPublishing {
 
   private func updateBasicInfo(displayInfo: (title: String, artist: String)) {
     nowPlayingInfo[MPMediaItemPropertyTitle] = displayInfo.title
-    nowPlayingInfo[MPMediaItemPropertyArtist] = displayInfo.artist
+    nowPlayingInfo[MPMediaItemPropertyArtist] = displayInfo.artist.isEmpty ? nil : displayInfo.artist
   }
 
   private func updateAlbumAndDuration(creatorName: String?) {
-    if let singleSound = AudioManager.shared.singleSound {
-      updateSingleSoundInfo(singleSound: singleSound)
-    } else {
-      updatePresetModeInfo(creatorName: creatorName)
-    }
-    // A running timer takes over the album line ("20 Minute Timer") in every mode.
-    if TimerManager.shared.isTimerActive {
-      nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = NowPlayingDisplay.timerAlbumLabel()
-    }
-  }
-
-  private func updateSingleSoundInfo(singleSound: Sound) {
-    if singleSound.isCustom, singleSound.creditedAuthor != nil {
-      nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = "Blankie"
+    if let album = NowPlayingDisplay.albumLine(creatorName: creatorName) {
+      nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = album
     } else {
       nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyAlbumTitle)
     }
-    applyProgressAnchorToInfo()
-  }
-
-  private func updatePresetModeInfo(creatorName: String?) {
-    updateAlbumTitle(creatorName: creatorName)
-    updateDurationFromPlayingSounds()
-  }
-
-  private func updateAlbumTitle(creatorName: String?) {
-    // Without a creator the artist line already lists the sounds (or
-    // "Blankie"), so an extra album line is redundant.
-    guard creatorName != nil else {
-      nowPlayingInfo.removeValue(forKey: MPMediaItemPropertyAlbumTitle)
-      return
-    }
-    // Same preset-ordered, switched-on list as the artist line.
-    nowPlayingInfo[MPMediaItemPropertyAlbumTitle] = NowPlayingDisplay.soundNameSummary(
-      NowPlayingDisplay.currentMixSoundTitles())
-  }
-
-  private func updateDurationFromPlayingSounds() {
     applyProgressAnchorToInfo()
   }
 
@@ -484,4 +451,9 @@ final class NowPlayingManager: NowPlayingPublishing {
       removeAnimatedArtwork()
     #endif
   }
+}
+
+extension NowPlayingManager {
+  /// MPNowPlayingInfoCenter has no interrupted state on iOS, so the pause stands.
+  func setInterrupted(_ interrupted: Bool) {}
 }

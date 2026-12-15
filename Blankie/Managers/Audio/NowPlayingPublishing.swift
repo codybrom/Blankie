@@ -39,6 +39,8 @@ protocol NowPlayingPublishing: AnyObject {
   func clear()
   func installRemoteCommands(_ handlers: RemoteCommandHandlers)
   func setNavigationCommandsEnabled(_ enabled: Bool)
+  /// Marks playback as paused by an interruption (or no longer).
+  func setInterrupted(_ interrupted: Bool)
 }
 
 extension NowPlayingPublishing {

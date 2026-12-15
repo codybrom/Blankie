@@ -13,7 +13,7 @@ import AppIntents
 struct SetVolumeIntent: AppIntent {
   static var title: LocalizedStringResource { "Set Volume" }
   static var description: IntentDescription {
-    IntentDescription("Sets Blankie's overall volume.")
+    IntentDescription("Sets Blankie’s overall volume.")
   }
 
   @Parameter(title: "Volume", description: "0 to 100", inclusiveRange: (0, 100))

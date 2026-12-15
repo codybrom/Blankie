@@ -24,9 +24,14 @@ class AppState: ObservableObject {
   /// macOS: the Settings pane's Manage Sounds sub-page, swapped in-pane like About
   /// because a NavigationLink push escapes the pane. Same onDisappear reset.
   @Published var showingSettingsManageSoundsPage = false
+  /// Asks the app's root for the What's New sheet: the Library card, `blankie://whatsnew`,
+  /// and on macOS the app menu and Settings row. iOS Settings pushes the page instead.
+  @Published var showingWhatsNew = false
   /// Set when onboarding creates and applies a preset. Each platform's root navigates
   /// to it (iPhone pushes the mixer, macOS closes the Settings pane) and resets it.
   @Published var onboardingCreatedPreset = false
+  /// macOS: a Kaleidoscope's glass fills the screen with every control put away.
+  @Published var kaleidoscopeFullScreen = false
 
   private init() {}
 }

@@ -629,7 +629,7 @@ import os
           }
         }
       }
-      .alert("Remove Downloaded Video?", isPresented: $showingUncacheConfirmation) {
+      .alert("Remove Download", isPresented: $showingUncacheConfirmation) {
         Button("Remove Download", role: .destructive) {
           Task { await resourceManager.removeResource(asset.preferredPackID) }
           onUncache()
@@ -763,7 +763,7 @@ import os
                   .progressViewStyle(CircularProgressViewStyle(tint: .white))
                   .scaleEffect(1.5)
 
-                Text("Preparing download...")
+                Text("Preparing to download…")
                   .foregroundColor(.white)
                   .font(.subheadline)
 
@@ -786,7 +786,7 @@ import os
                     .foregroundColor(.white)
                 }
 
-                Text("Downloading video...")
+                Text("Downloading video…")
                   .foregroundColor(.white)
                   .font(.subheadline)
 
@@ -796,7 +796,7 @@ import os
                   .progressViewStyle(CircularProgressViewStyle(tint: .white))
                   .scaleEffect(1.5)
 
-                Text("Loading video...")
+                Text("Loading video…")
                   .foregroundColor(.white)
                   .font(.subheadline)
 
@@ -868,7 +868,7 @@ import os
             } label: {
               Group {
                 if case .downloading = resourceState {
-                  Text("Downloading...")
+                  Text("Downloading…")
                 } else {
                   Text("Choose")
                 }
@@ -922,7 +922,7 @@ import os
           player?.pause()
           player = nil
         }
-        .alert("Remove Downloaded Video?", isPresented: $showingDeleteConfirmation) {
+        .alert("Remove Download", isPresented: $showingDeleteConfirmation) {
           Button("Remove Download", role: .destructive) {
             Task { await resourceManager.removeResource(asset.preferredPackID) }
             onDelete()

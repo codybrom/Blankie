@@ -399,6 +399,7 @@ try {
   const pressFiles = [
     "icon.png",
     "press/blankie-2-1-widgets-duo.jpg",
+    "press/blankie-developer-headshot.jpg",
     "promo.jpg",
     "hero-devices.png",
     "mac-mockup.png",
@@ -416,6 +417,14 @@ try {
     "guides/blankie-homeview/homeview-menu.png",
     "guides/blankie-homeview/homeview-now-playing.png",
     "guides/blankie-homeview/homeview-quick-mix.png",
+    "press/blankie-2-2-kaleidoscope.mp4",
+    "press/kaleidoscopes/kaleidoscopes-devices.mp4",
+    "press/kaleidoscopes/iphone-radiance.png",
+    "press/kaleidoscopes/iphone-radiance-controls-hidden.png",
+    "press/kaleidoscopes/ipad-radiance.png",
+    "press/kaleidoscopes/duo-radiance-open.png",
+    "press/kaleidoscopes/mac-radiance.png",
+    "press/kaleidoscopes/mac-radiance-full-screen.png",
   ];
   // The App Store screenshots, by device in page order.
   for (const device of ["iphone", "ipad", "duo", "mac"]) {

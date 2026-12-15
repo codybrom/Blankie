@@ -32,6 +32,7 @@ import Testing
   func clear() {}
   func installRemoteCommands(_ handlers: RemoteCommandHandlers) {}
   func setNavigationCommandsEnabled(_ enabled: Bool) {}
+  func setInterrupted(_ interrupted: Bool) {}
 }
 
 @Suite(.serialized) @MainActor final class PlaybackStateRaceTests {

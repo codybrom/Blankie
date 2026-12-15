@@ -56,6 +56,7 @@ enum UserDefaultsKeys {
   static let hideDockWhenWindowClosed = "hideDockWhenWindowClosed"
   static let librarySoundsExpanded = "librarySoundsExpanded"
   static let libraryPresetsExpanded = "libraryPresetsExpanded"
+  static let lastSeenWhatsNewVersion = "lastSeenWhatsNewVersion"
 }
 
 /// Blur (in points) behind the mixer when "Blur Background" is on. Blur is
@@ -71,11 +72,6 @@ class GlobalSettings {
   /// These forward to `PlayableItem`, the single codec for the token grammar.
   static let allSoundsToken = PlayableItem.allSounds.token
   static let quickMixToken = PlayableItem.quickMix.token
-
-  /// The starred token for playing the given sound file on its own.
-  static func singleToken(forFileName fileName: String) -> String {
-    PlayableItem.single(fileName: fileName).token
-  }
 
   /// The sound file name encoded in a single sound token, or nil if it isn't one.
   static func singleFileName(fromToken token: String) -> String? {
@@ -112,7 +108,7 @@ class GlobalSettings {
   var quickMixSoundFileNames: [String]
   /// Starred items in display order, shown in the iPad sidebar and CarPlay.
   /// Tokens: `allSoundsToken`, `quickMixToken`, a preset's UUID string, or a
-  /// single-sound token (`singleToken(forFileName:)`).
+  /// single-sound token (`PlayableItem.single(fileName:).token`).
   var starredItems: [String]
   var availableLanguages: [Language] = []
   var lockScreenBackgroundEnabled: Bool
@@ -132,6 +128,8 @@ class GlobalSettings {
   /// Whether the Library's Sounds and Presets sections are expanded.
   var librarySoundsExpanded: Bool
   var libraryPresetsExpanded: Bool
+  /// The newest What's New version the user has opened or closed the card for.
+  var lastSeenWhatsNewVersion: String?
 
   /// Availability gate for the experimental spatial feature: shows the
   /// Spatial Mix entry on presets. Sessions themselves are started in-sheet.
@@ -286,43 +284,23 @@ extension GlobalSettings {
 
 #if os(iOS) || os(visionOS)
   extension GlobalSettings {
+    /// Applies Mix with Other Audio through `AudioSessionManager`, which keeps a car
+    /// session exclusive whatever the setting.
     func updateAudioSession() {
-      do {
-        let wasPlaying = AudioManager.shared.isGloballyPlaying
-
-        if mixWithOthers {
-          // Mixing with other apps. Blankie applies its own volume.
-          let options: AVAudioSession.CategoryOptions = [.mixWithOthers]
-          Logger.settings.debug("GlobalSettings: Setting Mix mode with manual volume control")
-
-          try AVAudioSession.sharedInstance().setCategory(
-            .playback,
-            mode: .default,
-            options: options
-          )
-        } else {
-          try AVAudioSession.sharedInstance().setCategory(
-            .playback,
-            mode: .default,
-            options: []  // No options means exclusive playback
-          )
-        }
-
-        // Reactivate while playing so the new category takes effect.
-        if wasPlaying {
-          try AVAudioSession.sharedInstance().setActive(true)
-
-          // No playSelected() here, so players keep their current positions.
-          AudioManager.shared.updateNowPlayingState()
-        }
-
-        Logger.settings.debug(
-          "GlobalSettings: Updated audio session with mixWithOthers: \(self.mixWithOthers), volumeWithOtherAudio: \(self.volumeWithOtherAudio), activated: \(wasPlaying)"
-        )
-      } catch {
-        Logger.settings.error(
-          "GlobalSettings: Failed to update audio session: \(error, privacy: .public)")
+      let audio = AudioManager.shared
+      if audio.isGloballyPlaying {
+        // Reactivates so the new category takes effect. No playSelected() here, so
+        // players keep their positions.
+        AudioSessionManager.shared.setupForPlayback(
+          mixWithOthers: mixWithOthers, isCarPlayConnected: audio.isCarPlayConnected)
+        audio.updateNowPlayingState()
+      } else {
+        AudioSessionManager.shared.reapplyConfiguration(
+          mixWithOthers: mixWithOthers, isCarPlayConnected: audio.isCarPlayConnected)
       }
+      Logger.settings.debug(
+        "GlobalSettings: Updated audio session with mixWithOthers: \(self.mixWithOthers), volumeWithOtherAudio: \(self.volumeWithOtherAudio)"
+      )
     }
   }
 #endif

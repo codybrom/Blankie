@@ -8,6 +8,8 @@
 import AVFoundation
 import AudioToolbox
 
+@testable import Blankie
+
 enum EngineRenderError: Error, CustomStringConvertible {
   case bufferAllocationFailed
   case limiterUnavailable(OSStatus)
@@ -26,8 +28,8 @@ enum EngineRenderError: Error, CustomStringConvertible {
   }
 }
 
-/// Offline render of the production graph (player, EQ globalGain, mixer, optional limiter,
-/// output) so loudness and seam tests can measure it with AudioAnalyzer.
+/// Offline render of the production graph (player, EQ globalGain, mixer, optional limiter
+/// and its headroom trim, output) so loudness and seam tests can measure it with AudioAnalyzer.
 enum EngineRenderHarness {
 
   /// Instantiates Apple's PeakLimiter AU, or throws so the caller can skip when manual
@@ -90,9 +92,13 @@ enum EngineRenderHarness {
     engine.attach(eq)
 
     let limiter: AVAudioUnit?
+    let trim = AVAudioMixerNode()
     if throughLimiter {
       let unit = try makeLimiter()
+      AudioEngineManager.setHeadroomPreGain(on: unit)
       engine.attach(unit)
+      engine.attach(trim)
+      trim.outputVolume = AudioEngineManager.headroomTrimVolume
       limiter = unit
     } else {
       limiter = nil
@@ -104,7 +110,8 @@ enum EngineRenderHarness {
     engine.connect(eq, to: mixer, format: format)
     if let limiter {
       engine.connect(mixer, to: limiter, format: nil)
-      engine.connect(limiter, to: engine.outputNode, format: nil)
+      engine.connect(limiter, to: trim, format: nil)
+      engine.connect(trim, to: engine.outputNode, format: nil)
     }
 
     player.volume = attenuation

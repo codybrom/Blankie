@@ -20,6 +20,7 @@ services:
     command: >
       sh -c "
         cp /parent/FAQ.md /FAQ.md 2>/dev/null || true &&
+        cp /parent/CHANGELOG.md /CHANGELOG.md 2>/dev/null || true &&
         cp /parent/CONTRIBUTING.md /CONTRIBUTING.md 2>/dev/null || true &&
         cp /parent/Blankie/Resources/sounds.json /Blankie/Resources/ 2>/dev/null || true &&
         cp /parent/Blankie/credits.json /Blankie/ 2>/dev/null || true &&

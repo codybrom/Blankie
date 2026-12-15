@@ -40,6 +40,7 @@ extension NowPlayingManager {
   private func removeExistingCommandHandlers(_ commandCenter: MPRemoteCommandCenter) {
     commandCenter.playCommand.removeTarget(nil)
     commandCenter.pauseCommand.removeTarget(nil)
+    commandCenter.stopCommand.removeTarget(nil)
     commandCenter.togglePlayPauseCommand.removeTarget(nil)
     commandCenter.nextTrackCommand.removeTarget(nil)
     commandCenter.previousTrackCommand.removeTarget(nil)
@@ -56,6 +57,15 @@ extension NowPlayingManager {
 
     commandCenter.pauseCommand.addTarget { [weak self] _ in
       Logger.audio.debug("AudioManager: Media key pause command received")
+      Task { @MainActor in
+        self?.remoteCommandHandlers?.pause()
+      }
+      return .success
+    }
+
+    // Some remotes send stop rather than pause.
+    commandCenter.stopCommand.isEnabled = true
+    commandCenter.stopCommand.addTarget { [weak self] _ in
       Task { @MainActor in
         self?.remoteCommandHandlers?.pause()
       }

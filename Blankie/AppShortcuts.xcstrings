@@ -64,7 +64,7 @@
             "state" : "needs_review",
             "values" : [
               "Metti in pausa ${applicationName}",
-              "Ferma ${applicationName}"
+              "Interrompi ${applicationName}"
             ]
           }
         },
@@ -81,7 +81,7 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName} 일시정지",
+              "${applicationName} 일시 정지",
               "${applicationName} 정지"
             ]
           }
@@ -99,8 +99,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Pausar ${applicationName}",
-              "Parar ${applicationName}"
+              "Pausar o ${applicationName}",
+              "Parar o ${applicationName}"
             ]
           }
         },
@@ -108,8 +108,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName}'i duraklat",
-              "${applicationName}'i durdur"
+              "${applicationName}’yi duraklat",
+              "${applicationName}’yi durdur"
             ]
           }
         },
@@ -132,8 +132,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Starte ${applicationName}",
-              "Setze ${applicationName} fort"
+              "Starte die Wiedergabe in ${applicationName}",
+              "Setze die Wiedergabe in ${applicationName} fort"
             ]
           }
         },
@@ -168,8 +168,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Lance ${applicationName}",
-              "Reprends ${applicationName}"
+              "Lance la lecture dans ${applicationName}",
+              "Reprends la lecture dans ${applicationName}"
             ]
           }
         },
@@ -178,7 +178,7 @@
             "state" : "needs_review",
             "values" : [
               "Indítsd el a ${applicationName}-t",
-              "Folytasd a ${applicationName}-t"
+              "Folytasd a ${applicationName} lejátszását"
             ]
           }
         },
@@ -186,7 +186,7 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Avvia ${applicationName}",
+              "Riproduci ${applicationName}",
               "Riprendi ${applicationName}"
             ]
           }
@@ -222,8 +222,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Reproduzir ${applicationName}",
-              "Retomar ${applicationName}"
+              "Reproduzir o ${applicationName}",
+              "Retomar o ${applicationName}"
             ]
           }
         },
@@ -231,8 +231,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName} çal",
-              "${applicationName}'i devam ettir"
+              "${applicationName}’yi oynat",
+              "${applicationName}’yi sürdür"
             ]
           }
         },
@@ -256,7 +256,10 @@
             "state" : "needs_review",
             "values" : [
               "Starte ${preset} in ${applicationName}",
-              "Spiele ${preset} mit ${applicationName} ab"
+              "Spiele ${preset} mit ${applicationName} ab",
+              "Starte die Voreinstellung ${preset} in ${applicationName}",
+              "Spiele die Voreinstellung ${preset} in ${applicationName} ab",
+              "Starte eine Voreinstellung in ${applicationName}"
             ]
           }
         },
@@ -289,7 +292,10 @@
             "state" : "needs_review",
             "values" : [
               "Reproduce ${preset} en ${applicationName}",
-              "Pon ${preset} en ${applicationName}"
+              "Pon ${preset} en ${applicationName}",
+              "Inicia el preajuste ${preset} en ${applicationName}",
+              "Reproduce el preajuste ${preset} en ${applicationName}",
+              "Pon un preajuste en ${applicationName}"
             ]
           }
         },
@@ -298,7 +304,10 @@
             "state" : "needs_review",
             "values" : [
               "Lance ${preset} dans ${applicationName}",
-              "Lance ${preset} sur ${applicationName}"
+              "Lance ${preset} sur ${applicationName}",
+              "Démarre le préréglage ${preset} dans ${applicationName}",
+              "Lance le préréglage ${preset} dans ${applicationName}",
+              "Lance un préréglage dans ${applicationName}"
             ]
           }
         },
@@ -306,8 +315,11 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Játszd le a ${preset}-et a ${applicationName}-ben",
-              "Kapcsold be a ${preset}-et a ${applicationName}-ben"
+              "Játszd le a ${applicationName} ${preset} sablonját",
+              "Indítsd el a ${applicationName} ${preset} sablonját",
+              "Kapcsold be a ${applicationName} ${preset} sablonját",
+              "Szólaltasd meg a ${applicationName} ${preset} sablonját",
+              "Indíts el egy sablont a ${applicationName}-ben"
             ]
           }
         },
@@ -316,7 +328,10 @@
             "state" : "needs_review",
             "values" : [
               "Riproduci ${preset} in ${applicationName}",
-              "Riproduci ${preset} su ${applicationName}"
+              "Riproduci ${preset} su ${applicationName}",
+              "Avvia la configurazione ${preset} su ${applicationName}",
+              "Riproduci la configurazione ${preset} in ${applicationName}",
+              "Avvia una configurazione in ${applicationName}"
             ]
           }
         },
@@ -325,7 +340,10 @@
             "state" : "needs_review",
             "values" : [
               "${applicationName}で${preset}を再生して",
-              "${applicationName}で${preset}を流して"
+              "${applicationName}で${preset}を流して",
+              "${applicationName}で${preset}のプリセットを再生して",
+              "${applicationName}で${preset}のプリセットを流して",
+              "${applicationName}でプリセットを再生して"
             ]
           }
         },
@@ -334,7 +352,10 @@
             "state" : "needs_review",
             "values" : [
               "${applicationName}에서 ${preset} 재생",
-              "${applicationName}에서 ${preset} 틀어줘"
+              "${applicationName}에서 ${preset} 틀어 줘",
+              "${applicationName}에서 ${preset} 프리셋 시작",
+              "${applicationName}에서 ${preset} 프리셋 재생",
+              "${applicationName}에서 프리셋 시작"
             ]
           }
         },
@@ -342,8 +363,11 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Włącz ${preset} w ${applicationName}",
-              "Odtwórz ${preset} w ${applicationName}"
+              "Włącz preset ${preset} w ${applicationName}",
+              "Odtwórz preset ${preset} w ${applicationName}",
+              "Uruchom preset ${preset} w ${applicationName}",
+              "Puść preset ${preset} w ${applicationName}",
+              "Włącz preset w ${applicationName}"
             ]
           }
         },
@@ -352,7 +376,10 @@
             "state" : "needs_review",
             "values" : [
               "Reproduzir ${preset} no ${applicationName}",
-              "Reproduzir ${preset} com o ${applicationName}"
+              "Reproduzir ${preset} com o ${applicationName}",
+              "Iniciar a predefinição ${preset} do ${applicationName}",
+              "Reproduzir a predefinição ${preset} no ${applicationName}",
+              "Iniciar uma predefinição no ${applicationName}"
             ]
           }
         },
@@ -360,8 +387,11 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName}'de ${preset} çal",
-              "${applicationName} üzerinde ${preset} çal"
+              "${applicationName}’de ${preset} çal",
+              "${applicationName} ile ${preset} çal",
+              "${applicationName}’de ${preset} ön ayarını başlat",
+              "${applicationName}’de ${preset} ön ayarını çal",
+              "${applicationName}’de bir ön ayar başlat"
             ]
           }
         },
@@ -370,7 +400,10 @@
             "state" : "needs_review",
             "values" : [
               "在${applicationName}里播放${preset}",
-              "用${applicationName}播放${preset}"
+              "用${applicationName}播放${preset}",
+              "开始播放${applicationName}预设${preset}",
+              "在${applicationName}里播放预设${preset}",
+              "在${applicationName}里开始播放预设"
             ]
           }
         }
@@ -384,8 +417,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Spiele ${sound}-Geräusche in ${applicationName} ab",
-              "Spiele ${sound} in ${applicationName} ab"
+              "Spiele das Geräusch ${sound} in ${applicationName} ab",
+              "Spiele ${sound} in ${applicationName} ab",
+              "Spiele das Geräusch ${sound} mit ${applicationName} ab",
+              "Starte ein Geräusch in ${applicationName}"
             ]
           }
         },
@@ -416,7 +451,9 @@
             "state" : "needs_review",
             "values" : [
               "Reproduce sonidos de ${sound} en ${applicationName}",
-              "Reproduce ${sound} en ${applicationName}"
+              "Reproduce ${sound} en ${applicationName}",
+              "Reproduce el sonido ${sound} en ${applicationName}",
+              "Pon un sonido en ${applicationName}"
             ]
           }
         },
@@ -424,8 +461,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Lance les sons ${sound} dans ${applicationName}",
-              "Lance ${sound} dans ${applicationName}"
+              "Lance le son ${sound} dans ${applicationName}",
+              "Lance ${sound} dans ${applicationName}",
+              "Lance le son ${sound} sur ${applicationName}",
+              "Lance un son dans ${applicationName}"
             ]
           }
         },
@@ -433,8 +472,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Játszd le a ${sound} hangokat a ${applicationName}-ben",
-              "Játszd le a ${sound} hangot a ${applicationName}-ben"
+              "Játszd le a ${applicationName} ${sound} hangját",
+              "Kapcsold be a ${applicationName} ${sound} hangját",
+              "Indítsd el a ${applicationName} ${sound} hangját",
+              "Indíts el egy hangot a ${applicationName}-ben"
             ]
           }
         },
@@ -442,8 +483,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Riproduci i suoni ${sound} in ${applicationName}",
-              "Riproduci ${sound} in ${applicationName}"
+              "Riproduci il suono ${sound} in ${applicationName}",
+              "Avvia il suono ${sound} su ${applicationName}",
+              "Riproduci il suono ${sound} su ${applicationName}",
+              "Avvia un suono in ${applicationName}"
             ]
           }
         },
@@ -452,7 +495,9 @@
             "state" : "needs_review",
             "values" : [
               "${applicationName}で${sound}の音を流して",
-              "${applicationName}で${sound}を再生して"
+              "${applicationName}で${sound}を再生して",
+              "${applicationName}で${sound}のサウンドを再生して",
+              "${applicationName}でサウンドを再生して"
             ]
           }
         },
@@ -461,7 +506,9 @@
             "state" : "needs_review",
             "values" : [
               "${applicationName}에서 ${sound} 소리 재생",
-              "${applicationName}에서 ${sound} 재생"
+              "${applicationName}에서 ${sound} 재생",
+              "${applicationName}에서 ${sound} 소리 틀어 줘",
+              "${applicationName}에서 소리 시작"
             ]
           }
         },
@@ -469,8 +516,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Włącz dźwięki ${sound} w ${applicationName}",
-              "Włącz ${sound} w ${applicationName}"
+              "Włącz dźwięk ${sound} w ${applicationName}",
+              "Odtwórz dźwięk ${sound} w ${applicationName}",
+              "Puść dźwięk ${sound} w ${applicationName}",
+              "Włącz dźwięk w ${applicationName}"
             ]
           }
         },
@@ -479,7 +528,9 @@
             "state" : "needs_review",
             "values" : [
               "Reproduzir sons de ${sound} no ${applicationName}",
-              "Reproduzir ${sound} no ${applicationName}"
+              "Reproduzir ${sound} no ${applicationName}",
+              "Reproduzir o som ${sound} no ${applicationName}",
+              "Iniciar um som no ${applicationName}"
             ]
           }
         },
@@ -487,8 +538,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName}'de ${sound} seslerini çal",
-              "${applicationName}'de ${sound} çal"
+              "${applicationName}’de ${sound} seslerini çal",
+              "${applicationName}’de ${sound} çal",
+              "${applicationName}’de ${sound} sesini çal",
+              "${applicationName}’de bir ses başlat"
             ]
           }
         },
@@ -496,8 +549,10 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "在${applicationName}里播放${sound}声音",
-              "在${applicationName}里播放${sound}"
+              "在${applicationName}里播放${sound}音效",
+              "用${applicationName}播放${sound}",
+              "在${applicationName}里播放音效${sound}",
+              "在${applicationName}里开始播放音效"
             ]
           }
         }
@@ -547,8 +602,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Lance une minuterie de veille dans ${applicationName}",
-              "Règle une minuterie de veille ${applicationName}"
+              "Lance un minuteur de veille dans ${applicationName}",
+              "Règle un minuteur de veille dans ${applicationName}"
             ]
           }
         },
@@ -556,8 +611,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Indíts elalvási időzítőt a ${applicationName}-ben",
-              "Állíts be egy ${applicationName} elalvási időzítőt"
+              "Indíts alvási időzítőt a ${applicationName}-ben",
+              "Állíts be alvási időzítőt a ${applicationName}-ben"
             ]
           }
         },
@@ -565,8 +620,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Avvia un timer di spegnimento in ${applicationName}",
-              "Imposta un timer di spegnimento di ${applicationName}"
+              "Avvia un timer pausa in ${applicationName}",
+              "Imposta un timer pausa su ${applicationName}"
             ]
           }
         },
@@ -583,8 +638,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName}에서 취침 타이머 시작",
-              "${applicationName} 취침 타이머 설정"
+              "${applicationName}에서 잠자기 타이머 시작",
+              "${applicationName} 잠자기 타이머 설정"
             ]
           }
         },
@@ -592,8 +647,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Uruchom wyłącznik czasowy w ${applicationName}",
-              "Ustaw wyłącznik czasowy w ${applicationName}"
+              "Uruchom minutnik usypiania w ${applicationName}",
+              "Ustaw minutnik usypiania w ${applicationName}"
             ]
           }
         },
@@ -602,7 +657,7 @@
             "state" : "needs_review",
             "values" : [
               "Iniciar um temporizador para dormir no ${applicationName}",
-              "Definir um temporizador para dormir do ${applicationName}"
+              "Definir um temporizador para dormir no ${applicationName}"
             ]
           }
         },
@@ -610,8 +665,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName}'de uyku zamanlayıcısı başlat",
-              "${applicationName} uyku zamanlayıcısı kur"
+              "${applicationName}’de uyku sayacı başlat",
+              "${applicationName} için uyku sayacı ayarla"
             ]
           }
         },
@@ -619,8 +674,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "在${applicationName}里开启睡眠定时器",
-              "设置${applicationName}睡眠定时器"
+              "在${applicationName}里开始睡眠定时",
+              "设置${applicationName}的睡眠定时"
             ]
           }
         }
@@ -635,7 +690,7 @@
             "state" : "needs_review",
             "values" : [
               "Stoppe den Einschlaf-Timer in ${applicationName}",
-              "Breche den Einschlaf-Timer in ${applicationName} ab"
+              "Brich den Einschlaf-Timer in ${applicationName} ab"
             ]
           }
         },
@@ -670,8 +725,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Arrête la minuterie de veille ${applicationName}",
-              "Annule la minuterie de veille de ${applicationName}"
+              "Arrête le minuteur de veille de ${applicationName}",
+              "Annule le minuteur de veille de ${applicationName}"
             ]
           }
         },
@@ -679,8 +734,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Állítsd le a ${applicationName} elalvási időzítőt",
-              "Töröld a ${applicationName} elalvási időzítőt"
+              "Állítsd le a ${applicationName} alvási időzítőjét",
+              "Töröld a ${applicationName} alvási időzítőjét"
             ]
           }
         },
@@ -688,8 +743,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Ferma il timer di spegnimento di ${applicationName}",
-              "Annulla il timer di spegnimento di ${applicationName}"
+              "Interrompi il timer pausa di ${applicationName}",
+              "Annulla il timer pausa di ${applicationName}"
             ]
           }
         },
@@ -698,7 +753,7 @@
             "state" : "needs_review",
             "values" : [
               "${applicationName}のスリープタイマーを止めて",
-              "${applicationName}のスリープタイマーをキャンセル"
+              "${applicationName}のスリープタイマーをキャンセルして"
             ]
           }
         },
@@ -706,8 +761,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName} 취침 타이머 정지",
-              "${applicationName} 취침 타이머 취소"
+              "${applicationName} 잠자기 타이머 정지",
+              "${applicationName} 잠자기 타이머 취소"
             ]
           }
         },
@@ -715,8 +770,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "Zatrzymaj wyłącznik czasowy w ${applicationName}",
-              "Anuluj wyłącznik czasowy w ${applicationName}"
+              "Zatrzymaj minutnik usypiania w ${applicationName}",
+              "Anuluj minutnik usypiania w ${applicationName}"
             ]
           }
         },
@@ -733,8 +788,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "${applicationName} uyku zamanlayıcısını durdur",
-              "${applicationName} uyku zamanlayıcısını iptal et"
+              "${applicationName} uyku sayacını durdur",
+              "${applicationName} uyku sayacını iptal et"
             ]
           }
         },
@@ -742,8 +797,8 @@
           "stringSet" : {
             "state" : "needs_review",
             "values" : [
-              "停止${applicationName}睡眠定时器",
-              "取消${applicationName}睡眠定时器"
+              "停止${applicationName}的睡眠定时",
+              "取消${applicationName}的睡眠定时"
             ]
           }
         }

@@ -23,14 +23,18 @@ import Testing
   private let originalStatesApplied: Bool
   private let snapshot = DefaultsSnapshot(["fireplace_isSelected", "fireplace_volume"])
   private var probe: Sound?
+  private let liveConnectNode:
+    (AVAudioEngine, AVAudioNode, AVAudioNode, AVAudioFormat?) throws -> Void
 
   private struct StartFailure: Error {}
+  private struct ConnectFailure: Error {}
 
   init() {
     GlobalSettings.shared.setAutoPlayOnLaunch(false)
     originalSounds = audioManager.sounds
     originalCurrentPreset = PresetManager.shared.currentPreset
     originalStatesApplied = PresetManager.shared.presetStatesApplied
+    liveConnectNode = engineManager.connectNode
     PresetManager.shared.setCurrentPreset(nil)
     PresetManager.shared.presetStatesApplied = false
     audioManager.singleSound = nil
@@ -40,6 +44,7 @@ import Testing
 
   isolated deinit {
     engineManager.startEngine = { try $0.start() }
+    engineManager.connectNode = liveConnectNode
     audioManager.isGloballyPlaying = false
     probe?.unload()
     audioManager.previewModeSound = nil
@@ -160,6 +165,39 @@ import Testing
     sound.pause(immediate: true)
   }
 
+  // MARK: - Failed reconnection
+
+  /// A playing sound that can't reconnect during a rebuild isn't restarted, and it keeps
+  /// its place for the next play.
+  @Test func soundThatFailsToReconnectKeepsItsPosition() async throws {
+    let sound = try makeProbe()
+    audioManager.sounds = [sound]
+    let player = try #require(sound.player)
+    let start: AVAudioFramePosition = 48_000
+    player.seek(toFrame: start)
+    #expect(engineManager.ensureRunning())
+    audioManager.isGloballyPlaying = true
+    sound.play()
+    try #require(player.isPlaying, "the probe should be playing before the rebuild")
+
+    let connect = liveConnectNode
+    engineManager.connectNode = { engine, source, destination, format in
+      if source === player.engineNode { throw ConnectFailure() }
+      try connect(engine, source, destination, format)
+    }
+    engineManager.handleConfigurationChange()
+
+    #expect(!player.isPlaying, "a player that didn't reconnect isn't restarted")
+    #expect(player.currentFrame >= start, "its position survives the rebuild")
+
+    engineManager.connectNode = liveConnectNode
+    sound.play()
+    #expect(player.isPlaying, "the next play reconnects it")
+    #expect(player.currentFrame >= start, "and it continues from where it was")
+    audioManager.isGloballyPlaying = false
+    sound.pause(immediate: true)
+  }
+
   // MARK: - Preview while paused
 
   @Test func leavingAPreviewWhilePausedIdlesTheEngine() async throws {
@@ -173,5 +211,31 @@ import Testing
     await spinMainLoop(timeout: 5.0) { !self.engineManager.engine.isRunning }
 
     #expect(!engineManager.engine.isRunning, "the engine idles after the preview fades out")
+  }
+
+  /// A single sound the sheet's preview stepped out of is deselected and mid
+  /// fade-out when the preview starts. A global pause must still stop it.
+  @Test func pausingDuringAPreviewStopsADeselectedSound() async throws {
+    let sound = try makeProbe()
+    audioManager.sounds = [sound]
+    #expect(engineManager.ensureRunning())
+    sound.play()
+
+    await spinMainLoop(timeout: 2.0) { (sound.player?.fadeLevel ?? 1) >= 0.1 }
+    guard (sound.player?.fadeLevel ?? 0) >= 0.1 else {
+      try Test.cancel("Fade-in timer didn't advance; run loop starved in this environment")
+    }
+
+    sound.pause()
+    sound.isSelected = false
+    try #require(sound.isPlaying, "the node keeps rendering during the fade-out")
+
+    audioManager.enterPreviewMode(for: sound)
+    try #require(sound.playbackState == .playing, "the preview rescues the fade-out")
+
+    audioManager.setGlobalPlaybackState(false)
+
+    #expect(sound.playbackState != .playing, "a deselected preview doesn't outlive the pause")
+    sound.pause(immediate: true)
   }
 }

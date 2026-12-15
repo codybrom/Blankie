@@ -51,7 +51,7 @@ struct BlankieShortcuts: AppShortcutsProvider {
         "Play the sound \(\.$sound) in \(.applicationName)",
         "Start a sound in \(.applicationName)",
       ],
-      shortTitle: "Play a Sound",
+      shortTitle: "Play Sound",
       systemImageName: "waveform"
     )
     AppIntents.AppShortcut(

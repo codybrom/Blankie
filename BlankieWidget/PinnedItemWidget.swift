@@ -121,7 +121,8 @@ struct PinnedItemWidgetEntryView: View {
       NowPlayingSmallCard(
         title: item.displayName, subtitle: item.subtitle,
         thumbnailKey: item.thumbnailKey, fallbackIcon: item.systemIconName, accentColor: accent,
-        isPlaying: isPlaying, playIntent: WidgetPlayFavoriteIntent(favoriteToken: item.token)
+        isPlaying: isPlaying,
+        playIntent: WidgetPlayFavoriteIntent(favoriteToken: item.token, pauses: isPlaying)
       )
       .containerBackground(for: .widget) {
         widgetAccentGradient(accent, colorScheme: colorScheme)
@@ -153,9 +154,17 @@ struct PinnedItemWidget: Widget {
       kind: kind, intent: PinnedItemConfigurationIntent.self, provider: PinnedItemProvider()
     ) { entry in
       PinnedItemWidgetEntryView(entry: entry)
+        #if os(macOS)
+          // A plain launch doesn't reopen a closed Mac window, but a link does.
+          .widgetURL(URL(string: "blankie://open"))
+        #endif
     }
     .configurationDisplayName("Pinned Sound")
-    .description("Pin one preset or sound to your Home Screen.")
+    #if os(macOS)
+      .description("Pin one preset or sound to your desktop.")
+    #else
+      .description("Pin one preset or sound to your Home Screen.")
+    #endif
     .supportedFamilies([.systemSmall])
   }
 }

@@ -13,6 +13,14 @@ import os
   import SwiftUI
 
   enum SoundsListTemplate {
+    @MainActor private static var updater = CarPlayListUpdater()
+
+    /// Rebuilds every row on the next update, for a host change (HomeView to car).
+    @MainActor
+    static func resetRows() {
+      updater = CarPlayListUpdater()
+    }
+
     @MainActor
     static func createTemplate() -> CPListTemplate {
       let template = CPListTemplate(
@@ -21,18 +29,19 @@ import os
       )
 
       template.tabImage = UIImage(systemName: "speaker.wave.2")
+      template.showsSpinnerWhileEmpty = true
 
+      updater = CarPlayListUpdater()
       updateTemplate(template)
       return template
     }
 
     @MainActor
     static func updateTemplate(_ template: CPListTemplate) {
+      // Empty while sounds load, which shows the system spinner.
       guard !AudioManager.shared.sounds.isEmpty else {
         Logger.carPlay.debug("SoundsListTemplate: No sounds loaded yet")
-        let loadingItem = CPListItem(text: String(localized: "Loading sounds..."), detailText: nil)
-        let section = CPListSection(items: [loadingItem])
-        template.updateSections([section])
+        updater.apply([], to: template)
         return
       }
 
@@ -40,45 +49,54 @@ import os
       // can't play alone, so they're hidden here as in the app.
       let playableSounds = AudioManager.shared.sounds.filter { !$0.isPresetUseOnly }
 
-      let sections = CarPlaySoundNames.indexedSections(playableSounds).map { section in
-        CPListSection(
-          items: section.sounds.map { createSoundListItem($0) },
-          header: nil,
-          sectionIndexTitle: section.indexTitle
-        )
-      }
+      // HomeView sizes rows by section, so one section keeps them all alike there.
+      let indexed = CarPlaySoundNames.indexedSections(playableSounds)
+      let sections =
+        CarPlayInterfaceController.shared.isHomeView
+        ? [CarPlaySection(rows: indexed.flatMap(\.sounds).map { soundRow($0) })]
+        : indexed.map { section in
+          CarPlaySection(
+            header: section.indexTitle, indexTitle: section.indexTitle,
+            rows: section.sounds.map { soundRow($0) })
+        }
 
-      template.updateSections(sections)
+      updater.apply(sections, to: template)
     }
 
-    private static func createSoundListItem(_ sound: Sound) -> CPListItem {
-      let isCurrentSingleSound = AudioManager.shared.singleSound?.id == sound.id
-
-      let item = CPListItem(
-        text: CarPlaySoundNames.name(of: sound),
-        detailText: nil
-      )
-
-      if isCurrentSingleSound {
-        item.accessoryType = .disclosureIndicator
-        item.setText("\(CarPlaySoundNames.name(of: sound)) ✓")
-      }
-
-      if let image = getSoundImage(for: sound) {
-        item.setImage(image)
-      }
-
-      item.handler = { _, completion in
-        Task { @MainActor in
-          playSingleSound(sound)
+    /// A sound row. The starred sounds on Home use it too, with a creator caption.
+    @MainActor
+    static func soundRow(_ sound: Sound, idPrefix: String = "sound", detailText: String? = nil)
+      -> CarPlayRow
+    {
+      let isCurrent = AudioManager.shared.singleSound?.id == sound.id
+      let fileName = sound.fileName
+      return CarPlayRow(
+        id: "\(idPrefix):\(fileName)",
+        text: sound.localizedTitle,
+        detailText: detailText,
+        imageKey: "\(sound.systemIconName)|\(isCurrent)|\(CarPlayArtwork.tintKey)",
+        image: { soundImage(for: sound) },
+        isPlaying: isCurrent && AudioManager.shared.isGloballyPlaying,
+        isPlayable: true,
+        handler: { completion in
+          if let sound = AudioManager.shared.sound(fileName: fileName) {
+            playSingleSound(sound)
+          }
           completion()
         }
-      }
-
-      return item
+      )
     }
 
-    /// Plays a sound tapped in the car on its own. The preset list's single-sound rows share it.
+    /// The row icon, accent-tinted for the current single sound.
+    @MainActor
+    static func soundImage(for sound: Sound) -> UIImage {
+      CarPlayArtwork.soundIcon(
+        for: sound, highlighted: AudioManager.shared.singleSound?.id == sound.id,
+        size: CarPlayArtwork.listIconSize)
+    }
+
+    /// Plays a sound tapped in CarPlay on its own. A car then gets Now Playing pushed.
+    /// HomeView opens it itself, from the row's playback configuration.
     @MainActor
     static func playSingleSound(_ sound: Sound) {
       // The car may have disconnected before this tap ran. Never start on the phone.
@@ -92,83 +110,18 @@ import os
         return
       }
 
-      if AudioManager.shared.singleSound?.id == sound.id {
-        CarPlayInterfaceController.shared.showNowPlaying()
-      } else {
+      if AudioManager.shared.singleSound?.id != sound.id {
         AudioManager.shared.enterSingleSound(for: sound)
+      } else if !AudioManager.shared.isGloballyPlaying {
+        AudioManager.shared.setGlobalPlaybackState(true)
+      } else {
+        // Already playing, so nothing starts and the host won't open Now Playing.
         CarPlayInterfaceController.shared.showNowPlaying()
+        return
       }
 
       CarPlayInterfaceController.shared.updateAllTemplates()
-    }
-  }
-
-#endif
-
-// MARK: - Image Rendering
-
-#if CARPLAY_ENABLED && canImport(CarPlay)
-
-  import CarPlay
-  import SwiftUI
-
-  extension SoundsListTemplate {
-    static func getSoundImage(for sound: Sound) -> UIImage? {
-      let size = CGSize(width: 40, height: 40)
-      let renderer = UIGraphicsImageRenderer(size: size)
-
-      return renderer.image { _ in
-        let isCurrentSingleSound = AudioManager.shared.singleSound?.id == sound.id
-
-        drawBackground(size: size, isCurrentSingleSound: isCurrentSingleSound, sound: sound)
-        drawIcon(size: size, isCurrentSingleSound: isCurrentSingleSound, sound: sound)
-      }
-    }
-
-    private static func drawBackground(size: CGSize, isCurrentSingleSound: Bool, sound: Sound) {
-      let backgroundColor = getBackgroundColor(
-        for: sound, isCurrentSingleSound: isCurrentSingleSound)
-
-      if isCurrentSingleSound {
-        backgroundColor.withAlphaComponent(0.3).setFill()
-      } else {
-        UIColor.systemGray.withAlphaComponent(0.1).setFill()
-      }
-
-      let circle = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size))
-      circle.fill()
-    }
-
-    private static func drawIcon(size: CGSize, isCurrentSingleSound: Bool, sound: Sound) {
-      let iconName = sound.systemIconName
-      let icon = UIImage(systemName: iconName) ?? UIImage(systemName: "speaker.wave.2")!
-
-      let iconConfig = UIImage.SymbolConfiguration(pointSize: 22, weight: .medium)
-      let configuredIcon = icon.withConfiguration(iconConfig)
-
-      let iconSize = CGSize(width: 28, height: 28)
-      let iconRect = CGRect(
-        x: (size.width - iconSize.width) / 2,
-        y: (size.height - iconSize.height) / 2,
-        width: iconSize.width,
-        height: iconSize.height
-      )
-
-      if isCurrentSingleSound {
-        getBackgroundColor(for: sound, isCurrentSingleSound: isCurrentSingleSound).setFill()
-      } else {
-        UIColor.carPlayIconTint.setFill()
-      }
-      configuredIcon.withRenderingMode(.alwaysTemplate).draw(in: iconRect)
-    }
-
-    private static func getBackgroundColor(for sound: Sound, isCurrentSingleSound: Bool) -> UIColor
-    {
-      if isCurrentSingleSound {
-        return UIColor.carPlayIconTint
-      } else {
-        return UIColor.systemGray
-      }
+      CarPlayInterfaceController.shared.showNowPlayingAfterStarting()
     }
   }
 

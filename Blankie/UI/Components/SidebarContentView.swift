@@ -61,7 +61,11 @@ struct SidebarContentView: View {
           Button {
             appState.showingSettingsPane.toggle()
           } label: {
-            Label("Settings", systemImage: "gearshape")
+            Label {
+              Text("Settings")
+            } icon: {
+              Image(systemName: "gearshape")
+            }
           }
           .buttonStyle(.borderless)
           .foregroundStyle(appState.showingSettingsPane ? activeAccent : .secondary)

@@ -53,7 +53,7 @@ enum VolumeZeroWarning {
       alert.informativeText = String(
         localized: "To change the volume, drag the slider at the bottom of the Blankie window.")
       alert.showsSuppressionButton = true
-      alert.suppressionButton?.title = String(localized: "Don't warn again")
+      alert.suppressionButton?.title = String(localized: "Don’t warn again")
       alert.addButton(withTitle: String(localized: "OK"))
       alert.runModal()
 

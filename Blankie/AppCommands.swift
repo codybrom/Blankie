@@ -85,6 +85,10 @@ import SwiftUI
         } label: {
           Text("About Blankie")
         }
+        Button("What’s New") {
+          appState.showingWhatsNew = true
+          openWindow(id: "main")
+        }
       }
 
       CommandGroup(replacing: .newItem) {
@@ -173,7 +177,7 @@ import SwiftUI
         alert.informativeText =
           (error as? PresetExporter.ExportError)?.errorDescription
           ?? String(
-            localized: "Couldn't export this preset. Please try again.",
+            localized: "Couldn’t export this preset. Please try again.",
             comment: "Alert message shown when exporting a preset fails for an unexpected reason.")
         alert.runModal()
       }

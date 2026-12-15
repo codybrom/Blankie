@@ -22,6 +22,9 @@
 
     var title = ""
     var subtitle: String?
+    /// The album line (a running timer, or the sounds under a creator). Its presence
+    /// switches the content to music, the only kind that carries one.
+    var album: String?
     var contentID = "default"
     var playback: NowPlayingSessionMapping.SessionPlayback = .paused
     var timer: NowPlayingSessionMapping.SessionProgress?
@@ -57,6 +60,7 @@
         switch playback {
         case .playing: .playing()
         case .paused: .paused
+        case .interrupted: .interrupted
         }
       guard let progress = timer ?? loopProgress else { return MediaPlaybackSnapshot(state: state) }
       return MediaPlaybackSnapshot(
@@ -67,18 +71,52 @@
     /// there's somewhere to go.
     var commands: [MediaCommand] {
       guard let handlers else { return [] }
-      return [
+      var commands: [MediaCommand] = [
         .play { handlers.play() },
         .pause { handlers.pause() },
+        // Some remotes send stop rather than pause.
+        .stop { handlers.pause() },
         .togglePlayPause { handlers.togglePlayPause() },
         .next { _ = handlers.next() }.enabled(navigationEnabled),
         .previous { _ = handlers.previous() }.enabled(navigationEnabled),
       ]
+      if let favoriteCommand { commands.append(favoriteCommand) }
+      return commands
     }
 
-    private func makeContent() -> GenericContent {
+    /// The system Favorite (on the Lock Screen's Now Playing) for the current single
+    /// sound or preset. Quick Mix can't be favorited. Reads the live star, so starring
+    /// anywhere refreshes it.
+    private var favoriteCommand: MediaCommand? {
+      let audio = AudioManager.shared
+      guard !audio.isQuickMix, let token = audio.currentFavoriteToken else { return nil }
+      let isStarred = GlobalSettings.shared.isStarred(token)
+      return .feedback(
+        title: String(localized: "Favorite"), status: isStarred ? .positive : .neutral
+      ) { status in
+        if GlobalSettings.shared.isStarred(token) != (status == .positive) {
+          GlobalSettings.shared.toggleStarred(token)
+        }
+      }
+    }
+
+    private func makeContent() -> any MediaContentRepresentable {
       let id = NowPlayingSessionMapping.contentID(
         contentID, timerDuration: timer?.duration, loopDuration: loopProgress?.duration)
+      if let album {
+        // GenericContent has no album field, so a timer or sound line needs music.
+        #if os(iOS)
+          if let artwork, let animatedArtwork {
+            return MusicContent(
+              id: id, songTitle: title, artistName: subtitle ?? "", albumName: album,
+              type: .audio, duration: mediaDuration, artwork: artwork,
+              animatedArtwork: animatedArtwork)
+          }
+        #endif
+        return MusicContent(
+          id: id, songTitle: title, artistName: subtitle ?? "", albumName: album, type: .audio,
+          duration: mediaDuration, artwork: artwork)
+      }
       #if os(iOS)
         if let artwork, let animatedArtwork {
           return GenericContent(

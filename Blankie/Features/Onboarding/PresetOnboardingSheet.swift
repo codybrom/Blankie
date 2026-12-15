@@ -21,8 +21,15 @@ struct PresetOnboardingSheet: View {
   @State private var isGeneratingName = false
   @State private var aiAvailable = false
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   private let steps = OnboardingStep.allSteps
+
+  /// `initialStep` lets previews open on a later step.
+  init(isPresented: Binding<Bool>, initialStep: Int = 0) {
+    _isPresented = isPresented
+    _currentStep = State(initialValue: initialStep)
+  }
 
   // macOS resolves text styles smaller than iOS (body is 13pt vs 17pt), so
   // the onboarding copy steps up one style there to read well at sheet scale.
@@ -106,11 +113,27 @@ struct PresetOnboardingSheet: View {
 
   // MARK: - Step Views
 
+  /// At accessibility text sizes a step doesn't fit on screen, so it scrolls.
   @ViewBuilder
   private func stepView(for step: OnboardingStep, at _: Int) -> some View {
-    VStack(alignment: .leading, spacing: 24) {
-      Spacer()
+    if dynamicTypeSize.isAccessibilitySize {
+      ScrollView {
+        stepContent(for: step)
+          .padding(.horizontal, 20)
+          .padding(.vertical, 24)
+      }
+    } else {
+      VStack(alignment: .leading, spacing: 24) {
+        Spacer()
+        stepContent(for: step)
+        Spacer()
+      }
+      .padding(.horizontal, 35)
+    }
+  }
 
+  private func stepContent(for step: OnboardingStep) -> some View {
+    VStack(alignment: .leading, spacing: 24) {
       VStack(alignment: .leading, spacing: 24) {
         step.imageView
           .font(.system(size: 80))
@@ -138,7 +161,7 @@ struct PresetOnboardingSheet: View {
 
         Text(
           step == .complete && !presetName.isEmpty
-            ? "'\(presetName)' is ready! Tap 'Create Preset' to save and start listening."
+            ? String(localized: "“\(presetName)” is ready!")
             : step.description
         )
         .font(descriptionFont)
@@ -161,10 +184,7 @@ struct PresetOnboardingSheet: View {
         }
       }
       .padding(.top, 24)
-
-      Spacer()
     }
-    .padding(.horizontal, 35)
   }
 
   // MARK: - Step Content
@@ -193,25 +213,28 @@ struct PresetOnboardingSheet: View {
 
   private var soundSelectionContent: some View {
     VStack(spacing: 16) {
-      VStack(spacing: 4) {
-        Text("Pick some sounds for your first mix")
-          .font(promptFont)
-        Text("Select at least 2 sounds")
-          .font(hintFont)
-          .foregroundStyle(selectedSounds.count >= 2 ? Color.secondary : Color.red)
-      }
+      Text("Select at least 2 sounds")
+        .font(hintFont)
+        .foregroundStyle(selectedSounds.count >= 2 ? Color.secondary : Color.red)
 
-      ScrollView {
-        LazyVStack(spacing: 12) {
-          ForEach(audioManager.sounds.filter { !$0.isCustom }.sorted { $0.title < $1.title }) {
-            sound in
-            soundSelectionRow(for: sound)
-          }
-        }
-        .padding(.horizontal, 20)
+      // The whole step scrolls at accessibility sizes, so the list joins that scroll.
+      if dynamicTypeSize.isAccessibilitySize {
+        soundList
+      } else {
+        ScrollView { soundList }
+          .frame(maxHeight: 300)
       }
-      .frame(maxHeight: 300)
     }
+  }
+
+  private var soundList: some View {
+    LazyVStack(spacing: 12) {
+      ForEach(audioManager.sounds.filter { !$0.isCustom }.sortedByLocalizedTitle()) { sound in
+        soundSelectionRow(for: sound)
+      }
+    }
+    // Accessibility sizes give the names the full width.
+    .padding(.horizontal, dynamicTypeSize.isAccessibilitySize ? 0 : 20)
   }
 
   private func soundSelectionRow(for sound: Sound) -> some View {
@@ -235,10 +258,12 @@ struct PresetOnboardingSheet: View {
           )
           .accessibilityHidden(true)
 
-        Image(systemName: sound.systemIconName)
-          .font(.system(size: 20))
-          .foregroundStyle(isSelected ? .primary : .secondary)
-          .accessibilityHidden(true)
+        if !dynamicTypeSize.isAccessibilitySize {
+          Image(systemName: sound.systemIconName)
+            .font(.system(size: 20))
+            .foregroundStyle(isSelected ? .primary : .secondary)
+            .accessibilityHidden(true)
+        }
 
         VStack(alignment: .leading, spacing: 4) {
           Text(sound.localizedTitle)
@@ -284,8 +309,6 @@ struct PresetOnboardingSheet: View {
 
   private var namePresetContent: some View {
     VStack(spacing: 20) {
-      Text("Give it a memorable name")
-        .font(promptFont)
       TextField("e.g., Mindful Meditation", text: $presetName)
         .textFieldStyle(.roundedBorder)
         .font(.title3)
@@ -303,7 +326,7 @@ struct PresetOnboardingSheet: View {
               ProgressView()
                 .progressViewStyle(CircularProgressViewStyle())
                 .scaleEffect(0.8)
-              Text("Generating with Apple Intelligence...")
+              Text("Generating with Apple Intelligence…")
             }
           } else {
             Label("Generate Another Name", systemImage: "sparkles")
@@ -348,7 +371,7 @@ struct PresetOnboardingSheet: View {
   private var completionContent: some View {
     if !presetName.isEmpty {
       VStack(alignment: .leading, spacing: 16) {
-        Text("What's next?")
+        Text("What’s next?")
           .font(promptFont)
         VStack(alignment: .leading, spacing: 12) {
           Label("Mix sounds with individual volume controls", systemImage: "slider.horizontal.3")
@@ -389,67 +412,101 @@ struct PresetOnboardingSheet: View {
   }
 
   private var navigationButtons: some View {
-    HStack(spacing: 16) {
-      // Skip is always available, and Escape triggers it.
-      Button("Skip") {
-        skipOnboarding()
+    // One row when the labels fit on a line each. Otherwise the main button
+    // takes a row of its own, and at the largest text sizes each button does.
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 16) {
+        skipButton()
+        backButton()
+        Spacer(minLength: 16)
+        forwardButton()
       }
-      .buttonStyle(.bordered)
-      .keyboardShortcut(.cancelAction)
-
-      if currentStep > 0 {
-        Button {
-          withAnimation {
-            currentStep -= 1
-          }
-        } label: {
-          Label("Back", systemImage: "chevron.left")
-            .font(.body)
+      VStack(alignment: .trailing, spacing: 12) {
+        forwardButton()
+        HStack(spacing: 16) {
+          skipButton()
+          backButton()
+          Spacer(minLength: 0)
         }
-        .buttonStyle(.bordered)
       }
-
-      Spacer()
-
-      if currentStep < steps.count - 1 {
-        Button {
-          withAnimation {
-            if currentStep == 2 && selectedSounds.count < 2 {
-              // Don't allow progression without selecting at least 2 sounds
-              return
-            }
-            if currentStep == 3 && presetName.isEmpty {
-              // Don't allow progression without preset name
-              return
-            }
-            currentStep += 1
-          }
-        } label: {
-          Label(currentStep == 0 ? "Get Started" : "Next", systemImage: "chevron.right")
-            .font(.body)
-            .foregroundStyle(accentContrastLabel)
-            .labelStyle(.trailingIcon)
-        }
-        .buttonStyle(.glassProminent)
-        .disabled(
-          (currentStep == 2 && selectedSounds.count < 2) || (currentStep == 3 && presetName.isEmpty)
-        )
-      } else {
-        Button {
-          createPreset()
-        } label: {
-          Label("Create Preset", systemImage: "checkmark")
-            .font(.body.weight(.semibold))
-            .foregroundStyle(accentContrastLabel)
-        }
-        .buttonStyle(.glassProminent)
-        .disabled(presetName.isEmpty)
+      VStack(alignment: .trailing, spacing: 12) {
+        forwardButton(oneLine: false)
+        backButton(oneLine: false)
+        skipButton(oneLine: false)
       }
     }
+    .frame(maxWidth: .infinity)
     .padding(.horizontal, 24)
     .padding(.vertical, 20)
     .background(.ultraThinMaterial)
     .tint(globalSettings.customAccentColor ?? .accentColor)
+  }
+
+  /// Skip is always available, and Escape triggers it.
+  private func skipButton(oneLine: Bool = true) -> some View {
+    Button {
+      skipOnboarding()
+    } label: {
+      Text("Skip").fixedSize(horizontal: oneLine, vertical: !oneLine)
+    }
+    .buttonStyle(.bordered)
+    .keyboardShortcut(.cancelAction)
+  }
+
+  @ViewBuilder
+  private func backButton(oneLine: Bool = true) -> some View {
+    if currentStep > 0 {
+      Button {
+        withAnimation {
+          currentStep -= 1
+        }
+      } label: {
+        Label("Back", systemImage: "chevron.left")
+          .font(.body)
+          .fixedSize(horizontal: oneLine, vertical: !oneLine)
+      }
+      .buttonStyle(.bordered)
+    }
+  }
+
+  @ViewBuilder
+  private func forwardButton(oneLine: Bool = true) -> some View {
+    if currentStep < steps.count - 1 {
+      Button {
+        withAnimation {
+          if currentStep == 2 && selectedSounds.count < 2 {
+            // Don't allow progression without selecting at least 2 sounds
+            return
+          }
+          if currentStep == 3 && presetName.isEmpty {
+            // Don't allow progression without preset name
+            return
+          }
+          currentStep += 1
+        }
+      } label: {
+        Label(currentStep == 0 ? "Get Started" : "Next", systemImage: "chevron.right")
+          .font(.body)
+          .foregroundStyle(accentContrastLabel)
+          .labelStyle(.trailingIcon)
+          .fixedSize(horizontal: oneLine, vertical: !oneLine)
+      }
+      .buttonStyle(.glassProminent)
+      .disabled(
+        (currentStep == 2 && selectedSounds.count < 2) || (currentStep == 3 && presetName.isEmpty)
+      )
+    } else {
+      Button {
+        createPreset()
+      } label: {
+        Label("Create Preset", systemImage: "checkmark")
+          .font(.body.weight(.semibold))
+          .foregroundStyle(accentContrastLabel)
+          .fixedSize(horizontal: oneLine, vertical: !oneLine)
+      }
+      .buttonStyle(.glassProminent)
+      .disabled(presetName.isEmpty)
+    }
   }
 
   // MARK: - Actions
@@ -483,9 +540,9 @@ struct PresetOnboardingSheet: View {
   }
 
   private func generateInitialNameSuggestion() async {
-    let selectedTitles = audioManager.sounds
+    let selectedTitles = audioManager.sounds.sortedByLocalizedTitle()
       .filter { selectedSounds.contains($0.fileName) }
-      .map { $0.title }
+      .map(\.localizedTitle)
     guard !selectedTitles.isEmpty else { return }
 
     isGeneratingName = true
@@ -501,9 +558,9 @@ struct PresetOnboardingSheet: View {
 
   private func regenerateNameSuggestion() async {
     guard !isGeneratingName else { return }
-    let selectedTitles = audioManager.sounds
+    let selectedTitles = audioManager.sounds.sortedByLocalizedTitle()
       .filter { selectedSounds.contains($0.fileName) }
-      .map { $0.title }
+      .map(\.localizedTitle)
     guard !selectedTitles.isEmpty else { return }
 
     isGeneratingName = true
@@ -520,7 +577,7 @@ struct PresetOnboardingSheet: View {
       do {
         let currentVersion =
           Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let orderedSounds = audioManager.sounds.sorted { $0.title < $1.title }
+        let orderedSounds = audioManager.sounds.sortedByLocalizedTitle()
         let selectedSoundStates =
           orderedSounds
           .filter { selectedSounds.contains($0.fileName) }
@@ -555,6 +612,9 @@ struct PresetOnboardingSheet: View {
         PresetManager.shared.updateCustomPresetStatus()
         PresetManager.shared.savePresets()
 
+        // Rerun from Settings, an unsaved mix, single sound or Quick Mix may be playing.
+        // Leave them first, like an import, so the new preset applies cleanly.
+        AudioManager.shared.leaveTransientModes()
         try PresetManager.shared.applyPreset(newPreset)
 
         onboardingManager.completeOnboarding()
@@ -584,32 +644,34 @@ enum OnboardingStep {
   var title: String {
     switch self {
     case .welcome:
-      return "Welcome to Blankie"
+      return String(localized: "Welcome to Blankie")
     case .chooseColor:
-      return "Yours To Keep"
+      return String(localized: "Yours To Keep")
     case .selectSounds:
-      return "Make Some Noise"
+      return String(localized: "Make Some Noise")
     case .namePreset:
-      return "Name Your Preset"
+      return String(localized: "Name Your Preset")
     case .complete:
-      return "Start Listening!"
+      return String(localized: "Start Listening!")
     }
   }
 
   var description: String {
     switch self {
     case .welcome:
-      return "Blankie lets you mix your own soundscapes to focus, relax and sleep better."
+      return String(
+        localized: "Blankie lets you mix your own soundscapes to focus, relax and sleep better.")
     case .chooseColor:
-      return
-        "Almost everything in Blankie can be customized. Let's start by choosing an accent color. You can change this anytime."
+      return String(
+        localized: "Let’s start by choosing an accent color. You can change this anytime.")
     case .selectSounds:
-      return
-        "Blankie lets you mix and save different soundscapes for different moods and activites."
+      return String(localized: "Pick some sounds for your first mix")
     case .namePreset:
-      return "What kind of mood or activity is this preset for? You can always change it later."
+      return String(
+        localized:
+          "What kind of mood or activity is this preset for? You can always change it later.")
     case .complete:
-      return "Your preset is ready! Tap 'Create Preset' to save and start listening."
+      return String(localized: "Your preset is ready!")
     }
   }
 
@@ -666,4 +728,18 @@ extension LabelStyle where Self == TrailingIconLabelStyle {
   NavigationStack {
     PresetOnboardingSheet(isPresented: .constant(true))
   }
+}
+
+#Preview("Sounds") {
+  PresetOnboardingSheet(isPresented: .constant(true), initialStep: 2)
+}
+
+#Preview("Sounds, largest text") {
+  PresetOnboardingSheet(isPresented: .constant(true), initialStep: 2)
+    .environment(\.dynamicTypeSize, .accessibility5)
+}
+
+#Preview("Last step, largest text") {
+  PresetOnboardingSheet(isPresented: .constant(true), initialStep: 4)
+    .environment(\.dynamicTypeSize, .accessibility5)
 }

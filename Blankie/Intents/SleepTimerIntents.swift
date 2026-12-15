@@ -34,13 +34,13 @@ struct StartSleepTimerIntent: AppIntent {
 struct StopSleepTimerIntent: AppIntent {
   static var title: LocalizedStringResource { "Stop Sleep Timer" }
   static var description: IntentDescription {
-    IntentDescription("Cancels Blankie's sleep timer.")
+    IntentDescription("Cancels Blankie’s sleep timer.")
   }
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
     guard TimerManager.shared.isTimerActive else {
-      return .result(dialog: IntentDialog("There's no sleep timer running."))
+      return .result(dialog: IntentDialog("There’s no sleep timer running."))
     }
     TimerManager.shared.stopTimer()
     return .result(dialog: IntentDialog("Sleep timer cancelled."))

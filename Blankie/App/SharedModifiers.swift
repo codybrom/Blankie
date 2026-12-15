@@ -45,7 +45,14 @@ struct SharedAppModifiers: ViewModifier {
       }
       .tint(globalSettings.customAccentColor ?? .accentColor)
       .onOpenURL { url in
-        if url.pathExtension == "blankie" {
+        // App links. Unknown ones are ignored rather than treated as a file import.
+        if url.scheme == "blankie" {
+          if url.host() == "whatsnew" {
+            AppState.shared.showingWhatsNew = true
+          } else {
+            Logger.app.debug("Ignoring unknown app link \(url.absoluteString)")
+          }
+        } else if url.pathExtension == "blankie" {
           Task { @MainActor in
             do {
               let importedPreset = try await PresetImporter.shared.importArchive(from: url)
@@ -105,7 +112,7 @@ struct SharedAppModifiers: ViewModifier {
       )
     default:
       Text(
-        "Blankie couldn't open its library this time, so your custom sounds are unavailable for this session. Your data is safe — Blankie will try again next time you open it.",
+        "Blankie couldn’t open its library this time, so your custom sounds are unavailable for this session. Your data is safe — Blankie will try again next time you open it.",
         comment:
           "Alert message when the data store couldn't open this session; reassures the user no data was lost."
       )

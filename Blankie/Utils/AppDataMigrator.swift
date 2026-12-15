@@ -18,6 +18,7 @@ enum AppDataMigrator {
     var keys = [
       "hideInactiveSounds",  // "Hide Inactive Sounds" feature removed in 1.1
       "appearanceMode",  // Appearance picker removed in 2.0 (dark-only)
+      "lastSeenHighlightsVersion",  // Renamed lastSeenWhatsNewVersion in 2.2 (beta builds only)
     ]
     #if os(iOS) || os(visionOS)
       // Autoplay is macOS-only. Sweep the legacy keys on iOS so no stale value

@@ -15,18 +15,43 @@ import os
     static let shared = AudioSessionManager()
 
     private let setCategory:
-      (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions) throws -> Void
+      (
+        AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.RouteSharingPolicy,
+        AVAudioSession.CategoryOptions
+      ) throws -> Void
     private let setActive: (Bool, AVAudioSession.SetActiveOptions) throws -> Void
 
     init(
       setCategory:
         @escaping (
-          AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions
-        ) throws -> Void = {
-          try AVAudioSession.sharedInstance().setCategory($0, mode: $1, options: $2)
+          AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.RouteSharingPolicy,
+          AVAudioSession.CategoryOptions
+        ) throws -> Void = { category, mode, policy, options in
+          let session = AVAudioSession.sharedInstance()
+          try session.setCategory(category, mode: mode, policy: policy, options: options)
+          // A Now Playing app's default since iOS 17, stated so a lost route always
+          // interrupts (the route-change handler pauses too).
+          try? session.setPrefersInterruptionOnRouteDisconnect(true)
         },
       setActive: @escaping (Bool, AVAudioSession.SetActiveOptions) throws -> Void = {
-        try AVAudioSession.sharedInstance().setActive($0, options: $1)
+        active, options in
+        let session = AVAudioSession.sharedInstance()
+        // Deactivating never gates playback, so iOS 27 does it off the calling thread.
+        if !active, #available(iOS 27.0, visionOS 27.0, *) {
+          session.deactivate(
+            options: options.contains(.notifyOthersOnDeactivation)
+              ? .notifyOthersOnDeactivation : []
+          ) { _, error in
+            if let error {
+              Logger.audio.error(
+                "AudioSessionManager: Failed to deactivate audio session: \(error, privacy: .public)"
+              )
+            }
+          }
+          return
+        }
+        // Activation stays synchronous: the engine can't start until it's done.
+        try session.setActive(active, options: options)
       }
     ) {
       self.setCategory = setCategory
@@ -59,10 +84,15 @@ import os
       }
     }
 
+    /// Mixing plays alongside other apps on the default route. Otherwise Blankie
+    /// joins the long-form audio route Music and Podcasts share, which allows no
+    /// category options. A car always gets exclusive playback.
     private func configure(mixWithOthers: Bool, isCarPlayConnected: Bool) throws {
-      let options: AVAudioSession.CategoryOptions =
-        mixWithOthers && !isCarPlayConnected ? [.mixWithOthers] : []
-      try setCategory(.playback, .default, options)
+      if mixWithOthers && !isCarPlayConnected {
+        try setCategory(.playback, .default, .default, [.mixWithOthers])
+      } else {
+        try setCategory(.playback, .default, .longFormAudio, [])
+      }
     }
 
     func deactivate() {

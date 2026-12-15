@@ -53,4 +53,47 @@ import Testing
     let minorGate = try compatibility(minimum: "1.9.0")
     #expect(minorGate.isCompatible(with: "1.10.0"))
   }
+
+  // MARK: - Kaleidoscope presets
+
+  private let kaleidoscopes: Set<String> = ["air", "dusk"]
+
+  private func state(_ fileName: String, isSelected: Bool = true) -> PresetState {
+    PresetState(fileName: fileName, isSelected: isSelected, volume: 1)
+  }
+
+  @Test func presetPlayingAKaleidoscopeNeedsTheVersionThatAddedThem() {
+    let gate = ArchiveCompatibility(
+      soundStates: [state("rain"), state("air")], kaleidoscopeFileNames: kaleidoscopes)
+
+    #expect(gate.minimumBlankieVersion == "2.2.0")
+    #expect(!gate.isCompatible(with: "2.1.0"))
+    #expect(gate.isCompatible(with: "2.2.0"))
+  }
+
+  @Test func presetWithoutAKaleidoscopeStillOpensOnV2() {
+    let gate = ArchiveCompatibility(
+      soundStates: [state("rain"), state("wind")], kaleidoscopeFileNames: kaleidoscopes)
+
+    #expect(gate.minimumBlankieVersion == "2.0.0")
+  }
+
+  @Test func kaleidoscopeThatIsTurnedOffDoesNotRaiseTheMinimum() {
+    let gate = ArchiveCompatibility(
+      soundStates: [state("rain"), state("air", isSelected: false)],
+      kaleidoscopeFileNames: kaleidoscopes)
+
+    #expect(gate.minimumBlankieVersion == "2.0.0")
+  }
+
+  @Test func manifestCarriesThePresetsMinimum() throws {
+    let manifest = ArchiveManifest(
+      blankieVersion: "2.2.0",
+      compatibility: ArchiveCompatibility(
+        soundStates: [state("air")], kaleidoscopeFileNames: kaleidoscopes))
+    let decoded = try JSONDecoder().decode(
+      ArchiveManifest.self, from: JSONEncoder().encode(manifest))
+
+    #expect(decoded.compatibility.minimumBlankieVersion == "2.2.0")
+  }
 }

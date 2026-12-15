@@ -16,6 +16,7 @@ import Testing
 @Suite(.serialized) final class AppDataMigratorObsoleteKeysTests {
   private let snapshot = DefaultsSnapshot([
     "appearanceMode", "hideInactiveSounds", "unifiedMigrationCompleted",
+    "lastSeenHighlightsVersion",
   ])
 
   init() { snapshot.clear() }
@@ -33,5 +34,14 @@ import Testing
     #expect(UserDefaults.standard.object(forKey: "hideInactiveSounds") == nil)
     // The completion flag is untouched (migration body was correctly skipped).
     #expect(UserDefaults.shared.bool(forKey: "unifiedMigrationCompleted"))
+  }
+
+  /// The release notes page's seen version, from before it was renamed What's New.
+  @Test func highlightsSeenVersionPurged() {
+    UserDefaults.shared.set("2.2", forKey: "lastSeenHighlightsVersion")
+
+    AppDataMigrator.performAllMigrations()
+
+    #expect(UserDefaults.shared.object(forKey: "lastSeenHighlightsVersion") == nil)
   }
 }
