@@ -77,7 +77,7 @@ Blankie aims to be accessible to users around the world, which means we need hel
 
 4. **Submit Your Translation**: There are two ways to submit translations:
    * **GitHub Issue**: Create a [translation contribution issue](https://github.com/codybrom/blankie/issues/new?assignees=&labels=translation-contribution&projects=&template=translation_contribution.yml&title=%5BTranslation%5D%3A+) and attach your JSON file
-   * **Email**: Send updated translation files or general feedback to <i18n@blankie.rest>
+   * **Email**: Send updated translation files or general feedback to <i18n@blankie.rest>. If you send translations, you'll be asked to confirm by email that you have read and agree to the [Blankie CLA](CLA.md).
 
 ### Translation Guidelines
 

@@ -36,6 +36,9 @@ jobs:
           set -euo pipefail
           terms="https://github.com/codybrom/Blankie/blob/main/CLA.md"
           phrase="I have read and agree to the Blankie CLA"
+          # Bump when CLA.md changes in a way contributors must agree to again. Each record names
+          # the version it was made for, and records for older versions stop counting.
+          cla_version=1
           copyable=$(printf '```\n%s\n```' "$phrase")
 
           # The "Contributor terms" status on the head commit is what branch protection requires.
@@ -72,7 +75,7 @@ jobs:
               --jq '.[] | select(.pull_request) | .number') || return 1
             for n in $prs; do
               bodies=$(bot_comments "$n" | jq -r '.body') || return 1
-              if grep -F "<!-- contributor-terms:agreed user-id:$2 " <<<"$bodies" > /dev/null; then
+              if grep -F "<!-- contributor-terms:agreed user-id:$2 cla:$cla_version " <<<"$bodies" > /dev/null; then
                 echo "$n"
                 return
               fi
@@ -82,8 +85,9 @@ jobs:
           # only when every one of their authors has agreed too.
           pass() {
             local sharing login id found waiting=""
-            sharing=$(gh api "repos/$REPO/commits/$sha/pulls" \
-              --jq ".[] | select(.state == \"open\" and .head.sha == \"$sha\") | \"\(.user.login) \(.user.id)\"") \
+            # List open pull requests directly. The commit's own pulls endpoint can leave out forks.
+            sharing=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+              --jq ".[] | select(.head.sha == \"$sha\") | \"\(.user.login) \(.user.id)\"") \
               || lookup_failed
             while read -r login id; do
               if [ -z "$login" ] || [ "$id" = "$author_id" ]; then
@@ -107,7 +111,7 @@ jobs:
             pass "Agreed on #$agreed_on"
             exit 0
           fi
-          agreed="<!-- contributor-terms:agreed user-id:${author_id} "
+          agreed="<!-- contributor-terms:agreed user-id:${author_id} cla:${cla_version} "
 
           # The author's earliest comment on this pull request that is exactly the text (spaces at
           # the ends and a final period aside). A quote reply of the request doesn't count.
@@ -115,17 +119,26 @@ jobs:
             --jq ".[] | select(.user.id == $author_id)" \
             | jq -s --arg p "$phrase" \
               'map(select(.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)) | first') || lookup_failed
+          # The comments list can lag behind the event, so check the comment that started this run too.
+          if [ "$reply" = "null" ] && [ "$GITHUB_EVENT_NAME" = "issue_comment" ]; then
+            reply=$(jq --argjson a "$author_id" --arg p "$phrase" \
+              '.comment | if .user.id == $a and (.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)
+                then . else null end' "$GITHUB_EVENT_PATH")
+          fi
           request="<!-- contributor-terms:request user-id:${author_id} -->"
           request_id=$(bot_comments "$PR" \
             | jq -rs --arg m "$request" 'map(select(.body | contains($m))) | first | .id // empty') || lookup_failed
 
           if [ "$reply" != "null" ]; then
+            # Link the CLA as it stands now, so the record shows the exact text that was agreed to.
+            cla_sha=$(gh api "repos/$REPO/commits?path=CLA.md&sha=main&per_page=1" --jq '.[0].sha // "main"') \
+              || lookup_failed
             when=$(jq -r '.created_at | fromdateiso8601 | strftime("%B %d, %Y at %H:%M UTC")' <<<"$reply" \
               | sed -E 's/ 0([0-9]),/ \1,/')
             # Quote their reply as written. Escaping "<" keeps it from carrying a fake record marker.
             echoed=$(jq -r '.body[:2000]' <<<"$reply" | tr -d '\r' | sed -e 's/</\&lt;/g' -e 's/^/> /')
             body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
-              "Thanks, @$author! You agreed to the [Blankie Contributor License Agreement (CLA)]($terms) at commit ${sha:0:7}. This covers your future pull requests too, so you won't be asked again." \
+              "Thanks, @$author! You agreed to [this version of the Blankie Contributor License Agreement (CLA)](https://github.com/$REPO/blob/$cla_sha/CLA.md) at commit ${sha:0:7}. This covers your future pull requests too, so you won't be asked again unless the CLA changes." \
               "Your reply ($(jq -r '.html_url' <<<"$reply"), $when):" \
               "$echoed" \
               "${agreed}comment-id:$(jq -r '.id' <<<"$reply") -->")

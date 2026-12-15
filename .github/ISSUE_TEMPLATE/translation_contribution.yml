@@ -62,7 +62,7 @@ body:
     id: terms
     attributes:
       label: Contribution Terms
-      description: By submitting these translations, you agree that your contribution may be included in the Blankie app and that it will be covered by the same license as the app.
+      description: Translations are covered by the [Blankie Contributor License Agreement (CLA)](https://github.com/codybrom/Blankie/blob/main/CLA.md), which includes permission to distribute them through the App Store.
       options:
-        - label: I understand that my contributions will be subject to the same license as the Blankie app and if accepted it may be included in the app.
+        - label: I have read and agree to the Blankie CLA
           required: true
