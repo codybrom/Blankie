@@ -36,9 +36,11 @@ jobs:
           set -euo pipefail
           terms="https://github.com/codybrom/Blankie/blob/main/CLA.md"
           phrase="I have read and agree to the Blankie CLA"
-          # Bump when CLA.md changes in a way contributors must agree to again. Each record names
-          # the version it was made for, and records for older versions stop counting.
+          # Bump cla_version when CLA.md changes in a way contributors must agree to again, and set
+          # cla_since to when that version reached main. Records for older versions stop counting,
+          # and only replies posted after cla_since count, so an old reply can't be re-recorded.
           cla_version=1
+          cla_since="2026-12-15T00:00:00Z"
           copyable=$(printf '```\n%s\n```' "$phrase")
 
           # The "Contributor terms" status on the head commit is what branch protection requires.
@@ -113,17 +115,18 @@ jobs:
           fi
           agreed="<!-- contributor-terms:agreed user-id:${author_id} cla:${cla_version} "
 
-          # The author's earliest comment on this pull request that is exactly the text (spaces at
-          # the ends and a final period aside). A quote reply of the request doesn't count.
-          reply=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
-            --jq ".[] | select(.user.id == $author_id)" \
-            | jq -s --arg p "$phrase" \
-              'map(select(.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)) | first') || lookup_failed
+          # The author's earliest comment on this pull request, posted since this CLA version took
+          # effect, that is exactly the text (spaces at the ends and a final period aside). A quote
+          # reply of the request doesn't count.
+          agrees='.user.id == $a and .created_at > $since
+            and (.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)'
+          reply=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[]' \
+            | jq -s --argjson a "$author_id" --arg p "$phrase" --arg since "$cla_since" \
+              "map(select($agrees)) | first") || lookup_failed
           # The comments list can lag behind the event, so check the comment that started this run too.
           if [ "$reply" = "null" ] && [ "$GITHUB_EVENT_NAME" = "issue_comment" ]; then
-            reply=$(jq --argjson a "$author_id" --arg p "$phrase" \
-              '.comment | if .user.id == $a and (.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)
-                then . else null end' "$GITHUB_EVENT_PATH")
+            reply=$(jq --argjson a "$author_id" --arg p "$phrase" --arg since "$cla_since" \
+              ".comment | if $agrees then . else null end" "$GITHUB_EVENT_PATH")
           fi
           request="<!-- contributor-terms:request user-id:${author_id} -->"
           request_id=$(bot_comments "$PR" \
