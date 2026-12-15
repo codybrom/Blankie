@@ -41,12 +41,17 @@ jobs:
           # and only replies posted after cla_since count, so an old reply can't be re-recorded.
           cla_version=1
           cla_since="2026-12-15T00:00:00Z"
+          needs_agreement="Comment to agree to the Blankie CLA (see the comment)"
           copyable=$(printf '```\n%s\n```' "$phrase")
 
           # The "Contributor terms" status on the head commit is what branch protection requires.
+          final=""
           status() {
             gh api "repos/$REPO/statuses/$sha" -f state="$1" -f context="Contributor terms" \
               -f description="$2" -f target_url="$terms" > /dev/null
+            if [ "$1" != "pending" ]; then
+              final=1
+            fi
           }
           bot_comments() {
             gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" \
@@ -63,6 +68,10 @@ jobs:
           # Mark the commit pending before any lookup, so an earlier result (from this pull request
           # or another one on the same commit) never stands if this run stops partway.
           sha=$(jq -r '.pull_request.head.sha // empty' "$GITHUB_EVENT_PATH")
+          # However the run ends, a commit marked pending gets a final result.
+          trap 'if [ -n "$sha" ] && [ -z "$final" ]; then
+            status failure "Couldn'"'"'t check the agreement. Comment recheck to try again."
+          fi' EXIT
           if [ -n "$sha" ]; then
             status pending "Checking the agreement"
           fi
@@ -169,7 +178,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "issue_comment" ] &&
             [ "$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")" != "recheck" ]; then
             # The author tried to agree without the exact text. Other comments, and comments from
-            # anyone else, change nothing.
+            # anyone else, change nothing beyond replacing this run's pending status.
             if [ "$(jq -r '.comment.user.id' "$GITHUB_EVENT_PATH")" = "$author_id" ] &&
               jq -r '.comment.body' "$GITHUB_EVENT_PATH" | grep -iE '(^|[^a-z])cla([^a-z]|$)|licens' > /dev/null; then
               body=$(printf '%s\n\n%s\n' \
@@ -177,6 +186,7 @@ jobs:
                 "$copyable")
               gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
             fi
+            status failure "$needs_agreement"
             exit 0
           fi
 
@@ -189,4 +199,4 @@ jobs:
               "$request")
             gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
           fi
-          status failure "Comment to agree to the Blankie CLA (see the comment)"
+          status failure "$needs_agreement"
