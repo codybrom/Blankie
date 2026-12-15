@@ -1,0 +1,202 @@
+name: "Contributor terms"
+on:
+  # pull_request_target can comment on and set statuses for pull requests from forks. It runs
+  # this file from the base branch and never checks out or runs the contributor's code.
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  # The author agrees by commenting the exact text. Commenting "recheck" runs the check again.
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: write
+  statuses: write
+
+jobs:
+  terms:
+    name: "Record contributor terms"
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && github.event.comment.user.type != 'Bot' &&
+      (contains(github.event.comment.body, 'agree') || github.event.comment.body == 'recheck'))
+    # Set on the job, not the workflow, so comments the job skips never take the one pending
+    # slot and cancel a run that carries an agreement.
+    concurrency:
+      group: contributor-terms-${{ github.event.pull_request.number || github.event.issue.number }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check and record the agreement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          terms="https://github.com/codybrom/Blankie/blob/main/CLA.md"
+          phrase="I have read and agree to the Blankie CLA"
+          # Bump cla_version when CLA.md changes in a way contributors must agree to again, and set
+          # cla_since to when that version reached main. Records for older versions stop counting,
+          # and only replies posted after cla_since count, so an old reply can't be re-recorded.
+          cla_version=1
+          cla_since="2026-12-15T00:00:00Z"
+          needs_agreement="Comment to agree to the Blankie CLA (see the comment)"
+          copyable=$(printf '```\n%s\n```' "$phrase")
+
+          # The "Contributor terms" status on the head commit is what branch protection requires.
+          final=""
+          status() {
+            gh api "repos/$REPO/statuses/$sha" -f state="$1" -f context="Contributor terms" \
+              -f description="$2" -f target_url="$terms" > /dev/null
+            if [ "$1" != "pending" ]; then
+              final=1
+            fi
+          }
+          bot_comments() {
+            gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" \
+              --jq '.[] | select(.user.login == "github-actions[bot]")'
+          }
+          # A lookup that fails must never read as "no agreement" or "nothing shares this commit".
+          lookup_failed() {
+            if [ -n "$sha" ]; then
+              status failure "Couldn't check the agreement. Comment recheck to try again."
+            fi
+            exit 1
+          }
+
+          # Mark the commit pending before any lookup, so an earlier result (from this pull request
+          # or another one on the same commit) never stands if this run stops partway.
+          sha=$(jq -r '.pull_request.head.sha // empty' "$GITHUB_EVENT_PATH")
+          # However the run ends, a commit marked pending gets a final result.
+          trap 'if [ -n "$sha" ] && [ -z "$final" ]; then
+            status failure "Couldn'"'"'t check the agreement. Comment recheck to try again."
+          fi' EXIT
+          if [ -n "$sha" ]; then
+            status pending "Checking the agreement"
+          fi
+          pr=$(gh api "repos/$REPO/pulls/$PR") || lookup_failed
+          author=$(jq -r '.user.login' <<<"$pr")
+          author_id=$(jq -r '.user.id' <<<"$pr")
+          # Comment events don't carry the head commit, so it comes from the lookup.
+          if [ -z "$sha" ]; then
+            sha=$(jq -r '.head.sha' <<<"$pr")
+            status pending "Checking the agreement"
+          fi
+          # Prints "exempt", or the pull request that holds the record of the account ($1 login,
+          # $2 ID) agreeing, or nothing. Returns non-zero if a lookup fails. The record is this
+          # workflow's comment, keyed to the account ID (which survives a username change), and
+          # the contributor can't edit or delete it.
+          agreement() {
+            # Exempt by login. Any GitHub App's account has the Bot type, so the type can't be trusted.
+            if [ "$1" = "codybrom" ] || [ "$1" = "dependabot[bot]" ]; then
+              echo exempt
+              return
+            fi
+            local prs n bodies
+            prs=$(gh api --paginate "repos/$REPO/issues?creator=$1&state=all&per_page=100" \
+              --jq '.[] | select(.pull_request) | .number') || return 1
+            for n in $prs; do
+              bodies=$(bot_comments "$n" | jq -r '.body') || return 1
+              if grep -F "<!-- contributor-terms:agreed user-id:$2 cla:$cla_version " <<<"$bodies" > /dev/null; then
+                echo "$n"
+                return
+              fi
+            done
+          }
+          # The status belongs to the commit, which other open pull requests can share, so it passes
+          # only when every one of their authors has agreed too.
+          pass() {
+            local sharing login id found waiting=""
+            # List open pull requests directly. The commit's own pulls endpoint can leave out forks.
+            sharing=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" \
+              --jq ".[] | select(.head.sha == \"$sha\") | \"\(.user.login) \(.user.id)\"") \
+              || lookup_failed
+            while read -r login id; do
+              if [ -z "$login" ] || [ "$id" = "$author_id" ]; then
+                continue
+              fi
+              found=$(agreement "$login" "$id") || lookup_failed
+              [ -n "$found" ] || waiting="${waiting:-$login}"
+            done <<<"$sharing"
+            if [ -n "$waiting" ]; then
+              status failure "Waiting on @$waiting to agree to the Blankie CLA"
+            else
+              status success "$1"
+            fi
+          }
+
+          agreed_on=$(agreement "$author" "$author_id") || lookup_failed
+          if [ "$agreed_on" = "exempt" ]; then
+            pass "Not needed for the maintainer or Dependabot"
+            exit 0
+          elif [ -n "$agreed_on" ]; then
+            pass "Agreed on #$agreed_on"
+            exit 0
+          fi
+          agreed="<!-- contributor-terms:agreed user-id:${author_id} cla:${cla_version} "
+
+          # The author's earliest comment on this pull request, posted since this CLA version took
+          # effect, that is exactly the text (spaces at the ends and a final period aside). A quote
+          # reply of the request doesn't count.
+          agrees='.user.id == $a and .created_at > $since
+            and (.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)'
+          reply=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[]' \
+            | jq -s --argjson a "$author_id" --arg p "$phrase" --arg since "$cla_since" \
+              "map(select($agrees)) | first") || lookup_failed
+          # The comments list can lag behind the event, so check the comment that started this run too.
+          if [ "$reply" = "null" ] && [ "$GITHUB_EVENT_NAME" = "issue_comment" ]; then
+            reply=$(jq --argjson a "$author_id" --arg p "$phrase" --arg since "$cla_since" \
+              ".comment | if $agrees then . else null end" "$GITHUB_EVENT_PATH")
+          fi
+          request="<!-- contributor-terms:request user-id:${author_id} -->"
+          request_id=$(bot_comments "$PR" \
+            | jq -rs --arg m "$request" 'map(select(.body | contains($m))) | first | .id // empty') || lookup_failed
+
+          if [ "$reply" != "null" ]; then
+            # Link the CLA as it stands now, so the record shows the exact text that was agreed to.
+            cla_sha=$(gh api "repos/$REPO/commits?path=CLA.md&sha=main&per_page=1" --jq '.[0].sha // "main"') \
+              || lookup_failed
+            when=$(jq -r '.created_at | fromdateiso8601 | strftime("%B %d, %Y at %H:%M UTC")' <<<"$reply" \
+              | sed -E 's/ 0([0-9]),/ \1,/')
+            # Quote their reply as written. Escaping "<" keeps it from carrying a fake record marker.
+            echoed=$(jq -r '.body[:2000]' <<<"$reply" | tr -d '\r' | sed -e 's/</\&lt;/g' -e 's/^/> /')
+            body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
+              "Thanks, @$author! You agreed to [this version of the Blankie Contributor License Agreement (CLA)](https://github.com/$REPO/blob/$cla_sha/CLA.md) at commit ${sha:0:7}. This covers your future pull requests too, so you won't be asked again unless the CLA changes." \
+              "Your reply ($(jq -r '.html_url' <<<"$reply"), $when):" \
+              "$echoed" \
+              "${agreed}comment-id:$(jq -r '.id' <<<"$reply") -->")
+            if [ -n "$request_id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$request_id" -f body="$body" > /dev/null
+            else
+              gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+            fi
+            pass "Agreed on #$PR"
+            exit 0
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "issue_comment" ] &&
+            [ "$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")" != "recheck" ]; then
+            # The author tried to agree without the exact text. Other comments, and comments from
+            # anyone else, change nothing beyond replacing this run's pending status.
+            if [ "$(jq -r '.comment.user.id' "$GITHUB_EVENT_PATH")" = "$author_id" ] &&
+              jq -r '.comment.body' "$GITHUB_EVENT_PATH" | grep -iE '(^|[^a-z])cla([^a-z]|$)|licens' > /dev/null; then
+              body=$(printf '%s\n\n%s\n' \
+                "@$author, that comment wasn't recorded. To count as agreeing to the [Blankie Contributor License Agreement (CLA)]($terms), a comment needs to be exactly the text below, with nothing else in it. Copy it from the box and post it as a new comment:" \
+                "$copyable")
+              gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+            fi
+            status failure "$needs_agreement"
+            exit 0
+          fi
+
+          if [ -z "$request_id" ]; then
+            body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+              "Thanks for the pull request, @$author! Before it can merge, please read the [Blankie Contributor License Agreement (CLA)]($terms). It's six short points, including permission to distribute your contribution through the App Store. To agree, post a new comment on this pull request that is exactly the text below. (Don't use Quote reply, which copies this whole comment.)" \
+              "$copyable" \
+              "This is once per person, not per pull request. If the check doesn't update, post a comment with just this:" \
+              "$(printf '```\nrecheck\n```')" \
+              "$request")
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+          status failure "$needs_agreement"
