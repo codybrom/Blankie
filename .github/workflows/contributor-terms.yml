@@ -52,21 +52,27 @@ jobs:
               --jq '.[] | select(.user.login == "github-actions[bot]")'
           }
 
+          # A lookup that fails must never read as "no agreement" or "nothing shares this commit".
+          lookup_failed() {
+            status failure "Couldn't check the agreement. Comment recheck to try again."
+            exit 1
+          }
           # Prints "exempt", or the pull request that holds the record of the account ($1 login,
-          # $2 ID) agreeing. The record is this workflow's comment, keyed to the account ID (which
-          # survives a username change), and the contributor can't edit or delete it.
+          # $2 ID) agreeing, or nothing. Returns non-zero if a lookup fails. The record is this
+          # workflow's comment, keyed to the account ID (which survives a username change), and
+          # the contributor can't edit or delete it.
           agreement() {
             # Exempt by login. Any GitHub App's account has the Bot type, so the type can't be trusted.
             if [ "$1" = "codybrom" ] || [ "$1" = "dependabot[bot]" ]; then
               echo exempt
               return
             fi
-            local n
-            for n in $(gh api --paginate "repos/$REPO/issues?creator=$1&state=all&per_page=100" \
-              --jq '.[] | select(.pull_request) | .number'); do
-              # grep reads the whole stream. With pipefail, an early exit (-q) can fail the writer.
-              if bot_comments "$n" | jq -r '.body' \
-                | grep -F "<!-- contributor-terms:agreed user-id:$2 " > /dev/null; then
+            local prs n bodies
+            prs=$(gh api --paginate "repos/$REPO/issues?creator=$1&state=all&per_page=100" \
+              --jq '.[] | select(.pull_request) | .number') || return 1
+            for n in $prs; do
+              bodies=$(bot_comments "$n" | jq -r '.body') || return 1
+              if grep -F "<!-- contributor-terms:agreed user-id:$2 " <<<"$bodies" > /dev/null; then
                 echo "$n"
                 return
               fi
@@ -75,11 +81,17 @@ jobs:
           # The status belongs to the commit, which other open pull requests can share, so it passes
           # only when every one of their authors has agreed too.
           pass() {
-            local login id waiting=""
+            local sharing login id found waiting=""
+            sharing=$(gh api "repos/$REPO/commits/$sha/pulls" \
+              --jq ".[] | select(.state == \"open\" and .head.sha == \"$sha\") | \"\(.user.login) \(.user.id)\"") \
+              || lookup_failed
             while read -r login id; do
-              [ "$id" = "$author_id" ] || [ -n "$(agreement "$login" "$id")" ] || waiting="${waiting:-$login}"
-            done < <(gh api "repos/$REPO/commits/$sha/pulls" \
-              --jq ".[] | select(.state == \"open\" and .head.sha == \"$sha\") | \"\(.user.login) \(.user.id)\"")
+              if [ -z "$login" ] || [ "$id" = "$author_id" ]; then
+                continue
+              fi
+              found=$(agreement "$login" "$id") || lookup_failed
+              [ -n "$found" ] || waiting="${waiting:-$login}"
+            done <<<"$sharing"
             if [ -n "$waiting" ]; then
               status failure "Waiting on @$waiting to agree to the Blankie CLA"
             else
@@ -87,7 +99,7 @@ jobs:
             fi
           }
 
-          agreed_on=$(agreement "$author" "$author_id")
+          agreed_on=$(agreement "$author" "$author_id") || lookup_failed
           if [ "$agreed_on" = "exempt" ]; then
             pass "Not needed for the maintainer or Dependabot"
             exit 0
@@ -102,10 +114,10 @@ jobs:
           reply=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
             --jq ".[] | select(.user.id == $author_id)" \
             | jq -s --arg p "$phrase" \
-              'map(select(.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)) | first')
+              'map(select(.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)) | first') || lookup_failed
           request="<!-- contributor-terms:request user-id:${author_id} -->"
           request_id=$(bot_comments "$PR" \
-            | jq -rs --arg m "$request" 'map(select(.body | contains($m))) | first | .id // empty')
+            | jq -rs --arg m "$request" 'map(select(.body | contains($m))) | first | .id // empty') || lookup_failed
 
           if [ "$reply" != "null" ]; then
             when=$(jq -r '.created_at | fromdateiso8601 | strftime("%B %d, %Y at %H:%M UTC")' <<<"$reply" \
