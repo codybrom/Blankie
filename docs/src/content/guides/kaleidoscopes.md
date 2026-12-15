@@ -13,7 +13,7 @@ Kaleidoscopes are known for making beautiful, constantly changing patterns with 
 
 ## What you're hearing
 
-In Blankie, a Kaleidoscope is made of more than 130 tonal layers, ranging from low hums to soft shimmers, and everything in between brightening and fading all on its own. Because the layers are always moving independently, there's no loop to notice and you never hear exactly the same combination twice.
+In Blankie, a Kaleidoscope is made of more than 100 tonal layers, ranging from low hums to soft shimmers, and everything in between brightening and fading all on its own. Because the layers are always moving independently, there's no loop to notice and you never hear exactly the same combination twice.
 
 Blankie's Kaleidoscopes are slow, soft and musical. They're also immersive and evolving. While not explicitly spatial, the sounds are programmed to move binaurally so that you perceive them as coming from different directions. The best way to experience the full effect is with headphones, but they can still be enjoyed on speakers.
 

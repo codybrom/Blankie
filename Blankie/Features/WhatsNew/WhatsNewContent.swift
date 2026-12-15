@@ -96,21 +96,21 @@ enum WhatsNew {
     WhatsNewItem(
       systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
       detail:
-        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 130 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it, or tap it to hide the controls.",
+        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 100 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it, or tap it to hide the controls.",
       platforms: [.iPhone],
       link: guide("kaleidoscopes")
     ),
     WhatsNewItem(
       systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
       detail:
-        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 130 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it.",
+        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 100 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it.",
       platforms: [.iPad],
       link: guide("kaleidoscopes")
     ),
     WhatsNewItem(
       systemImage: "circle.hexagongrid.fill", title: "Musical Kaleidoscopes",
       detail:
-        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 130 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it, or go full screen.",
+        "A kaleidoscope makes endless patterns from colorful glass. Blankie’s Kaleidoscope does the same with sound, using more than 100 layers that each brighten and fade on their own. Add them to a mix, or listen to one on its own for an interactive kaleidoscope that moves with the sound. Drag to spin it, or go full screen.",
       platforms: [.mac],
       link: guide("kaleidoscopes")
     ),
