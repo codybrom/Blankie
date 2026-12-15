@@ -44,10 +44,6 @@ jobs:
           copyable=$(printf '```\n%s\n```' "$phrase")
 
           # The "Contributor terms" status on the head commit is what branch protection requires.
-          pr=$(gh api "repos/$REPO/pulls/$PR")
-          author=$(jq -r '.user.login' <<<"$pr")
-          author_id=$(jq -r '.user.id' <<<"$pr")
-          sha=$(jq -r '.head.sha' <<<"$pr")
           status() {
             gh api "repos/$REPO/statuses/$sha" -f state="$1" -f context="Contributor terms" \
               -f description="$2" -f target_url="$terms" > /dev/null
@@ -56,12 +52,28 @@ jobs:
             gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" \
               --jq '.[] | select(.user.login == "github-actions[bot]")'
           }
-
           # A lookup that fails must never read as "no agreement" or "nothing shares this commit".
           lookup_failed() {
-            status failure "Couldn't check the agreement. Comment recheck to try again."
+            if [ -n "$sha" ]; then
+              status failure "Couldn't check the agreement. Comment recheck to try again."
+            fi
             exit 1
           }
+
+          # Mark the commit pending before any lookup, so an earlier result (from this pull request
+          # or another one on the same commit) never stands if this run stops partway.
+          sha=$(jq -r '.pull_request.head.sha // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$sha" ]; then
+            status pending "Checking the agreement"
+          fi
+          pr=$(gh api "repos/$REPO/pulls/$PR") || lookup_failed
+          author=$(jq -r '.user.login' <<<"$pr")
+          author_id=$(jq -r '.user.id' <<<"$pr")
+          # Comment events don't carry the head commit, so it comes from the lookup.
+          if [ -z "$sha" ]; then
+            sha=$(jq -r '.head.sha' <<<"$pr")
+            status pending "Checking the agreement"
+          fi
           # Prints "exempt", or the pull request that holds the record of the account ($1 login,
           # $2 ID) agreeing, or nothing. Returns non-zero if a lookup fails. The record is this
           # workflow's comment, keyed to the account ID (which survives a username change), and
