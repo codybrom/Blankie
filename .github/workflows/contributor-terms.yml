@@ -13,9 +13,6 @@ permissions:
   pull-requests: write
   statuses: write
 
-concurrency:
-  group: contributor-terms-${{ github.event.pull_request.number || github.event.issue.number }}
-
 jobs:
   terms:
     name: "Record contributor terms"
@@ -23,6 +20,10 @@ jobs:
       github.event_name == 'pull_request_target' ||
       (github.event.issue.pull_request && github.event.comment.user.type != 'Bot' &&
       (contains(github.event.comment.body, 'agree') || github.event.comment.body == 'recheck'))
+    # Set on the job, not the workflow, so comments the job skips never take the one pending
+    # slot and cancel a run that carries an agreement.
+    concurrency:
+      group: contributor-terms-${{ github.event.pull_request.number || github.event.issue.number }}
     runs-on: ubuntu-latest
     steps:
       - name: Check and record the agreement
@@ -50,8 +51,9 @@ jobs:
               --jq '.[] | select(.user.login == "github-actions[bot]")'
           }
 
-          if [ "$author" = "codybrom" ] || [ "$(jq -r '.user.type' <<<"$pr")" = "Bot" ]; then
-            status success "Not needed for the maintainer or bots"
+          # Exempt by login. Any GitHub App's account has the Bot type, so the type can't be trusted.
+          if [ "$author" = "codybrom" ] || [ "$author" = "dependabot[bot]" ]; then
+            status success "Not needed for the maintainer or Dependabot"
             exit 0
           fi
 
