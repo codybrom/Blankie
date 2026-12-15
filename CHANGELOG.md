@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.2.0] - Unreleased
+## [2.2.0] - 2026-12-15
 
 Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 130 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new What's New page in Settings.
 
