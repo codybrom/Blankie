@@ -1,0 +1,24 @@
+name: "Contributor terms"
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+# Reads only the pull request description from the event payload. No checkout, no token.
+permissions: {}
+
+jobs:
+  terms:
+    name: "Contributor terms"
+    # The maintainer and bots (Dependabot) aren't asked to agree.
+    if: github.event.pull_request.user.login != 'codybrom' && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the licensing box
+        run: |
+          if jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" \
+            | grep -Eq '^\s*[-*] \[[xX]\] I agree to the \[?Licensing terms'; then
+            echo "Licensing terms accepted."
+          else
+            echo "::error::Check the Contributor terms box in the pull request description to agree to the Licensing terms in CONTRIBUTING.md (https://github.com/codybrom/Blankie/blob/main/CONTRIBUTING.md#licensing). This check runs again when you edit the description."
+            exit 1
+          fi
