@@ -9,6 +9,7 @@ on:
     types: [created]
 
 permissions:
+  contents: read
   issues: read
   pull-requests: write
   statuses: write
@@ -51,22 +52,50 @@ jobs:
               --jq '.[] | select(.user.login == "github-actions[bot]")'
           }
 
-          # Exempt by login. Any GitHub App's account has the Bot type, so the type can't be trusted.
-          if [ "$author" = "codybrom" ] || [ "$author" = "dependabot[bot]" ]; then
-            status success "Not needed for the maintainer or Dependabot"
+          # Prints "exempt", or the pull request that holds the record of the account ($1 login,
+          # $2 ID) agreeing. The record is this workflow's comment, keyed to the account ID (which
+          # survives a username change), and the contributor can't edit or delete it.
+          agreement() {
+            # Exempt by login. Any GitHub App's account has the Bot type, so the type can't be trusted.
+            if [ "$1" = "codybrom" ] || [ "$1" = "dependabot[bot]" ]; then
+              echo exempt
+              return
+            fi
+            local n
+            for n in $(gh api --paginate "repos/$REPO/issues?creator=$1&state=all&per_page=100" \
+              --jq '.[] | select(.pull_request) | .number'); do
+              # grep reads the whole stream. With pipefail, an early exit (-q) can fail the writer.
+              if bot_comments "$n" | jq -r '.body' \
+                | grep -F "<!-- contributor-terms:agreed user-id:$2 " > /dev/null; then
+                echo "$n"
+                return
+              fi
+            done
+          }
+          # The status belongs to the commit, which other open pull requests can share, so it passes
+          # only when every one of their authors has agreed too.
+          pass() {
+            local login id waiting=""
+            while read -r login id; do
+              [ "$id" = "$author_id" ] || [ -n "$(agreement "$login" "$id")" ] || waiting="${waiting:-$login}"
+            done < <(gh api "repos/$REPO/commits/$sha/pulls" \
+              --jq ".[] | select(.state == \"open\" and .head.sha == \"$sha\") | \"\(.user.login) \(.user.id)\"")
+            if [ -n "$waiting" ]; then
+              status failure "Waiting on @$waiting to agree to the Blankie CLA"
+            else
+              status success "$1"
+            fi
+          }
+
+          agreed_on=$(agreement "$author" "$author_id")
+          if [ "$agreed_on" = "exempt" ]; then
+            pass "Not needed for the maintainer or Dependabot"
+            exit 0
+          elif [ -n "$agreed_on" ]; then
+            pass "Agreed on #$agreed_on"
             exit 0
           fi
-
-          # The record is this workflow's comment, keyed to the account ID (which survives a
-          # username change). The contributor can't edit or delete it.
           agreed="<!-- contributor-terms:agreed user-id:${author_id} "
-          for n in $(gh api --paginate "repos/$REPO/issues?creator=$author&state=all&per_page=100" \
-            --jq '.[] | select(.pull_request) | .number'); do
-            if bot_comments "$n" | jq -r '.body' | grep -qF "$agreed"; then
-              status success "Agreed on #$n"
-              exit 0
-            fi
-          done
 
           # The author's earliest comment on this pull request that is exactly the text (spaces at
           # the ends and a final period aside). A quote reply of the request doesn't count.
@@ -75,15 +104,16 @@ jobs:
             | jq -s --arg p "$phrase" \
               'map(select(.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)) | first')
           request="<!-- contributor-terms:request user-id:${author_id} -->"
-          request_id=$(bot_comments "$PR" | jq -r --arg m "$request" 'select(.body | contains($m)) | .id' | head -n 1)
+          request_id=$(bot_comments "$PR" \
+            | jq -rs --arg m "$request" 'map(select(.body | contains($m))) | first | .id // empty')
 
           if [ "$reply" != "null" ]; then
             when=$(jq -r '.created_at | fromdateiso8601 | strftime("%B %d, %Y at %H:%M UTC")' <<<"$reply" \
               | sed -E 's/ 0([0-9]),/ \1,/')
             # Quote their reply as written. Escaping "<" keeps it from carrying a fake record marker.
-            echoed=$(jq -r '.body' <<<"$reply" | tr -d '\r' | head -c 2000 | sed -e 's/</\&lt;/g' -e 's/^/> /')
+            echoed=$(jq -r '.body[:2000]' <<<"$reply" | tr -d '\r' | sed -e 's/</\&lt;/g' -e 's/^/> /')
             body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
-              "Thanks, @$author! You agreed to the [Blankie Contributor License Agreement (CLA)]($terms), at commit ${sha:0:7}. This covers your future pull requests too, so you won't be asked again." \
+              "Thanks, @$author! You agreed to the [Blankie Contributor License Agreement (CLA)]($terms) at commit ${sha:0:7}. This covers your future pull requests too, so you won't be asked again." \
               "Your reply ($(jq -r '.html_url' <<<"$reply"), $when):" \
               "$echoed" \
               "${agreed}comment-id:$(jq -r '.id' <<<"$reply") -->")
@@ -92,7 +122,7 @@ jobs:
             else
               gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
             fi
-            status success "Agreed on #$PR"
+            pass "Agreed on #$PR"
             exit 0
           fi
 
@@ -101,7 +131,7 @@ jobs:
             # The author tried to agree without the exact text. Other comments, and comments from
             # anyone else, change nothing.
             if [ "$(jq -r '.comment.user.id' "$GITHUB_EVENT_PATH")" = "$author_id" ] &&
-              jq -r '.comment.body' "$GITHUB_EVENT_PATH" | grep -qiE '(^|[^a-z])cla([^a-z]|$)|licens'; then
+              jq -r '.comment.body' "$GITHUB_EVENT_PATH" | grep -iE '(^|[^a-z])cla([^a-z]|$)|licens' > /dev/null; then
               body=$(printf '%s\n\n%s\n' \
                 "@$author, that comment wasn't recorded. To count as agreeing to the [Blankie Contributor License Agreement (CLA)]($terms), a comment needs to be exactly the text below, with nothing else in it. Copy it from the box and post it as a new comment:" \
                 "$copyable")
