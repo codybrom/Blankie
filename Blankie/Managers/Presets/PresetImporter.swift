@@ -172,6 +172,7 @@ class PresetImporter {
 
   enum ImportError: LocalizedError {
     case invalidArchive
+    case archiveTooLarge
     case incompatibleVersion
     case missingRequiredFiles
     case corruptedData
@@ -182,6 +183,8 @@ class PresetImporter {
       switch self {
       case .invalidArchive:
         return "Invalid .blankie file"
+      case .archiveTooLarge:
+        return "This preset is too large to import"
       case .incompatibleVersion:
         return "This preset requires a newer version of Blankie"
       case .missingRequiredFiles:
@@ -286,6 +289,9 @@ class PresetImporter {
         // output (say, from an aborted zip bomb) here.
         try? FileManager.default.removeItem(at: extractionDir)
         Logger.presets.error("Import: Failed to extract archive: \(error, privacy: .public)")
+        if case ArchiveUtility.ArchiveError.limitExceeded = error {
+          throw ImportError.archiveTooLarge
+        }
         throw ImportError.invalidArchive
       }
     }
