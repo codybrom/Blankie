@@ -202,7 +202,9 @@ There are undoubtedly other ways to contribute to Blankie that aren't covered ab
 
 ## Licensing
 
-Blankie respects the rights of creators and the open source community, and we expect the same from our contributors. By contributing to Blankie, you agree that any contributions will be licensed under the same terms as Blankie itself (GPL-3.0-or-later). You also give Cody Bromley permission to distribute your contributions as part of Blankie through the App Store and similar distribution platforms, whose terms may otherwise conflict with the GPL. You also confirm that you have the right to license any code, content or other materials you contribute. Contributors are expected to follow Blankie's [License](LICENSE) and [Code of Conduct](CODE_OF_CONDUCT.md). Any contributions that violate these terms are subject to removal.
+Blankie respects the rights of creators and the open source community, and we expect the same from our contributors. Contributions to Blankie are covered by the [Blankie Contributor License Agreement](CLA.md). In short, your contribution is licensed under the GPL (version 3 or later) like the rest of Blankie, you allow it to be distributed through the App Store, and you keep your copyright. Contributors are expected to follow Blankie's [License](LICENSE) and [Code of Conduct](CODE_OF_CONDUCT.md). Any contributions that violate these terms are subject to removal.
+
+The first time you open a pull request, you'll be asked to confirm that you agree to the CLA.
 
 If you're unsure about the licensability of content you wish to contribute, please ask before submitting a PR. This includes:
 

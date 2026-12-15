@@ -1,24 +1,120 @@
 name: "Contributor terms"
 on:
-  pull_request:
-    types: [opened, edited, reopened, synchronize]
+  # pull_request_target can comment on and set statuses for pull requests from forks. It runs
+  # this file from the base branch and never checks out or runs the contributor's code.
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  # The author agrees by commenting the exact text. Commenting "recheck" runs the check again.
+  issue_comment:
+    types: [created]
 
-# Reads only the pull request description from the event payload. No checkout, no token.
-permissions: {}
+permissions:
+  issues: read
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: contributor-terms-${{ github.event.pull_request.number || github.event.issue.number }}
 
 jobs:
   terms:
-    name: "Contributor terms"
-    # The maintainer and bots (Dependabot) aren't asked to agree.
-    if: github.event.pull_request.user.login != 'codybrom' && github.event.pull_request.user.type != 'Bot'
+    name: "Record contributor terms"
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && github.event.comment.user.type != 'Bot' &&
+      (contains(github.event.comment.body, 'agree') || github.event.comment.body == 'recheck'))
     runs-on: ubuntu-latest
     steps:
-      - name: Check the licensing box
+      - name: Check and record the agreement
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
-          if jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" \
-            | grep -Eq '^\s*[-*] \[[xX]\] I agree to the \[?Licensing terms'; then
-            echo "Licensing terms accepted."
-          else
-            echo "::error::Check the Contributor terms box in the pull request description to agree to the Licensing terms in CONTRIBUTING.md (https://github.com/codybrom/Blankie/blob/main/CONTRIBUTING.md#licensing). This check runs again when you edit the description."
-            exit 1
+          set -euo pipefail
+          terms="https://github.com/codybrom/Blankie/blob/main/CLA.md"
+          phrase="I have read and agree to the Blankie CLA"
+          copyable=$(printf '```\n%s\n```' "$phrase")
+
+          # The "Contributor terms" status on the head commit is what branch protection requires.
+          pr=$(gh api "repos/$REPO/pulls/$PR")
+          author=$(jq -r '.user.login' <<<"$pr")
+          author_id=$(jq -r '.user.id' <<<"$pr")
+          sha=$(jq -r '.head.sha' <<<"$pr")
+          status() {
+            gh api "repos/$REPO/statuses/$sha" -f state="$1" -f context="Contributor terms" \
+              -f description="$2" -f target_url="$terms" > /dev/null
+          }
+          bot_comments() {
+            gh api --paginate "repos/$REPO/issues/$1/comments?per_page=100" \
+              --jq '.[] | select(.user.login == "github-actions[bot]")'
+          }
+
+          if [ "$author" = "codybrom" ] || [ "$(jq -r '.user.type' <<<"$pr")" = "Bot" ]; then
+            status success "Not needed for the maintainer or bots"
+            exit 0
           fi
+
+          # The record is this workflow's comment, keyed to the account ID (which survives a
+          # username change). The contributor can't edit or delete it.
+          agreed="<!-- contributor-terms:agreed user-id:${author_id} "
+          for n in $(gh api --paginate "repos/$REPO/issues?creator=$author&state=all&per_page=100" \
+            --jq '.[] | select(.pull_request) | .number'); do
+            if bot_comments "$n" | jq -r '.body' | grep -qF "$agreed"; then
+              status success "Agreed on #$n"
+              exit 0
+            fi
+          done
+
+          # The author's earliest comment on this pull request that is exactly the text (spaces at
+          # the ends and a final period aside). A quote reply of the request doesn't count.
+          reply=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq ".[] | select(.user.id == $author_id)" \
+            | jq -s --arg p "$phrase" \
+              'map(select(.body | gsub("^\\s+|\\s+$"; "") | sub("\\.$"; "") == $p)) | first')
+          request="<!-- contributor-terms:request user-id:${author_id} -->"
+          request_id=$(bot_comments "$PR" | jq -r --arg m "$request" 'select(.body | contains($m)) | .id' | head -n 1)
+
+          if [ "$reply" != "null" ]; then
+            when=$(jq -r '.created_at | fromdateiso8601 | strftime("%B %d, %Y at %H:%M UTC")' <<<"$reply" \
+              | sed -E 's/ 0([0-9]),/ \1,/')
+            # Quote their reply as written. Escaping "<" keeps it from carrying a fake record marker.
+            echoed=$(jq -r '.body' <<<"$reply" | tr -d '\r' | head -c 2000 | sed -e 's/</\&lt;/g' -e 's/^/> /')
+            body=$(printf '%s\n\n%s\n\n%s\n\n%s\n' \
+              "Thanks, @$author! You agreed to the [Blankie Contributor License Agreement (CLA)]($terms), at commit ${sha:0:7}. This covers your future pull requests too, so you won't be asked again." \
+              "Your reply ($(jq -r '.html_url' <<<"$reply"), $when):" \
+              "$echoed" \
+              "${agreed}comment-id:$(jq -r '.id' <<<"$reply") -->")
+            if [ -n "$request_id" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$request_id" -f body="$body" > /dev/null
+            else
+              gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+            fi
+            status success "Agreed on #$PR"
+            exit 0
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "issue_comment" ] &&
+            [ "$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")" != "recheck" ]; then
+            # The author tried to agree without the exact text. Other comments, and comments from
+            # anyone else, change nothing.
+            if [ "$(jq -r '.comment.user.id' "$GITHUB_EVENT_PATH")" = "$author_id" ] &&
+              jq -r '.comment.body' "$GITHUB_EVENT_PATH" | grep -qiE '(^|[^a-z])cla([^a-z]|$)|licens'; then
+              body=$(printf '%s\n\n%s\n' \
+                "@$author, that comment wasn't recorded. To count as agreeing to the [Blankie Contributor License Agreement (CLA)]($terms), a comment needs to be exactly the text below, with nothing else in it. Copy it from the box and post it as a new comment:" \
+                "$copyable")
+              gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+            fi
+            exit 0
+          fi
+
+          if [ -z "$request_id" ]; then
+            body=$(printf '%s\n\n%s\n\n%s\n\n%s\n\n%s\n' \
+              "Thanks for the pull request, @$author! Before it can merge, please read the [Blankie Contributor License Agreement (CLA)]($terms). It's six short points, including permission to distribute your contribution through the App Store. To agree, post a new comment on this pull request that is exactly the text below. (Don't use Quote reply, which copies this whole comment.)" \
+              "$copyable" \
+              "This is once per person, not per pull request. If the check doesn't update, post a comment with just this:" \
+              "$(printf '```\nrecheck\n```')" \
+              "$request")
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+          status failure "Comment to agree to the Blankie CLA (see the comment)"
