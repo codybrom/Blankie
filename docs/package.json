@@ -57,7 +57,7 @@
     "wrangler": "^4.177.0"
   },
   "engines": {
-    "node": "24.x"
+    "node": "^26.15.1"
   },
   "allowScripts": {
     "fsevents": false,
