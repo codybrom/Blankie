@@ -40,6 +40,36 @@ describe("llms.txt", () => {
       expect(llms).toContain(`https://blankie.rest/guides/${slug}/`);
   });
 
+  it("labels each guide with its title or the start of it", () => {
+    for (const [, label, slug] of llms.matchAll(
+      /^- \[([^\]]+)\]\(https:\/\/blankie\.rest\/guides\/([^/)]+)\/\)/gm,
+    )) {
+      const guide = readFileSync(
+        new URL(`../content/guides/${slug}.md`, import.meta.url),
+        "utf8",
+      );
+      const title = guide.match(/^title: "(.+)"$/m)?.[1];
+      expect(title?.startsWith(label), `${slug}: "${label}"`).toBe(true);
+    }
+  });
+
+  it("links every public page", () => {
+    // Left out on purpose: the error page and the Blankie Friday promo.
+    const unlisted = ["404", "blankie-friday"];
+    const pages = readdirSync(new URL("../pages/", import.meta.url), {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .filter((file) => file.endsWith(".astro") && !file.includes("["))
+      .map((file) => file.replace(/\.astro$/, "").replace(/(^|\/)index$/, ""))
+      .filter((page) => !unlisted.includes(page));
+    expect(pages.length).toBeGreaterThan(10);
+    for (const page of pages)
+      expect(llms).toContain(
+        `](https://blankie.rest/${page ? `${page}/` : ""})`,
+      );
+  });
+
   it("has no em dashes or semicolons", () => {
     expect(llms).not.toMatch(/[—–;]/);
   });

@@ -1,5 +1,5 @@
 ---
-title: "Looking for Blanket on Mac? Meet Blankie"
+title: "Blanket for Mac? Meet Blankie"
 description: "Blanket is a Linux app with no official Mac version, but Blankie is a free, open-source Mac app inspired by it, with many of the same sounds and features."
 category: "basics"
 order: 47
@@ -10,7 +10,7 @@ cover: "../../assets/guides/blanket-for-mac/mac-cover.jpg"
 coverAlt: "Blankie on a MacBook playing Creekside, with its five sound tiles"
 ---
 
-If you landed here looking for a way to run Blanket on your Mac, I know the feeling. [Blanket](https://apps.gnome.org/Blanket/) is an open-source ambient sound app by Rafael Mardojai and contributors built for Linux and the GNOME desktop. Linux and macOS are both Unix-like, so you'd might think there's a way it could carry over with some tweaks, but there's not official Mac version of Blanket and that's unlikely to change.
+If you landed here looking for a way to run Blanket on your Mac, I know the feeling. [Blanket](https://apps.gnome.org/Blanket/) is an open-source ambient sound app by Rafael Mardojai and contributors built for Linux and the GNOME desktop. Linux and macOS are both Unix-like, so you might think there's a way it could carry over with some tweaks, but there's no official Mac version of Blanket and that's unlikely to change.
 
 Blanket is written in Python, a language Macs can run just fine. The only problem is that Blanket's source code depends on a bunch of libraries that only work on Linux desktops. To get Blanket running as a real Mac app, you would need to replace all of the Linux-only dependencies with Mac-compatible ones. In other words, you'd pretty much have to start from scratch. And that's exactly what I did.
 
@@ -20,7 +20,7 @@ A few years ago, I moved from Linux to a Mac, and I missed Blanket so much I dec
 
 Blankie is fully independent and unaffiliated with the Blanket project, but it's free and open source, just like Blanket, and it's designed to work in much the same way: turn on a few sounds and set each one to its own volume.
 
-Every one of Blanket's 14 original sounds have a match in Blankie under the same name: Birds, Boat, City, Coffee Shop, Fireplace, Pink Noise, Rain, Storm, Stream, Summer Night, Train, Waves, White Noise and Wind. Several  use the same openly licensed recordings but others are still similar but use new, longer loops.
+Every one of Blanket's 14 original sounds has a match in Blankie under the same name: Birds, Boat, City, Coffee Shop, Fireplace, Pink Noise, Rain, Storm, Stream, Summer Night, Train, Waves, White Noise and Wind. Several use the same openly licensed recordings, and others are similar but use new, longer loops.
 
 As of version 2.2, Blankie includes 26 more sounds on top of what comes with Blanket. In addition to 10 regular loops like what comes with Blanket (Brown Noise, Green Noise, Fan, Forest, Airplane, Laundry Room, Ambient Synth, Gentle Guitar, Warm Piano and Lo-Fi Beats), Blankie also includes 16 [Kaleidoscopes](/guides/kaleidoscopes/), ever-changing soundscapes that play endlessly. Every sound is hand-tuned to play at a normalized volume, and every looping sound has a perfect loop, so everything can blend together easily when mixed.
 

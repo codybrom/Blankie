@@ -108,6 +108,7 @@ const features = [
     screenAlt: "Blankie on Mac with several ambient sounds playing at once",
     portrait: false,
     bg: bg1,
+    guide: { href: "/guides/get-started/", label: "Make your first mix" },
     points: [
       {
         icon: AudioLines,
@@ -152,6 +153,10 @@ const features = [
     screenAlt: "Blankie on iPad with a saved preset and its mix",
     portrait: false,
     bg: bg2,
+    guide: {
+      href: "/guides/create-and-manage-presets/",
+      label: "How to create and theme presets",
+    },
     points: [
       {
         icon: CloudRain,
@@ -683,6 +688,15 @@ const homeReviews = homeReviewIds.map((id) => getTestimonial(id));
                       </li>
                     ))}
                   </ul>
+                )}
+                {feature.guide && (
+                  <a
+                    href={feature.guide.href}
+                    class="mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-ink no-underline transition-colors hover:text-white"
+                  >
+                    <span>{feature.guide.label}</span>
+                    <ArrowRight className="size-4" strokeWidth={2} />
+                  </a>
                 )}
               </div>
               <div class={i % 2 === 1 ? "lg:order-1" : ""}>

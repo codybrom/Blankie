@@ -30,6 +30,8 @@ There are a few different ways to install Blankie depending on your platform:
   - Copy the app to your Applications folder, then open Blankie to start!
   - *Note: Direct download copies of Blankie do not check for updates or update automatically.*
 
+After you install Blankie, learn [how to make your first mix](https://blankie.rest/guides/get-started/).
+
 ### Does Blankie work offline?
 
 Yes. All sounds are bundled inside the app, so once Blankie is downloaded it plays entirely offline.
@@ -50,7 +52,9 @@ If your organization is interested in a customized or white-labeled version of B
 
 Yes! As of Blankie 2.0 you can import your own audio files (M4A, MP3, WAV, FLAC, OGG and more) and play them alongside the built-in library. Imported sounds are automatically loudness-matched so they sit at a comparable volume to the built-in sounds, and you can give each imported sound its own name, icon and loop settings.
 
-To import a sound, choose **File → Import** on Mac, or tap the **+** button in your Library on iPhone and iPad. For step-by-step instructions (including how to turn a Voice Memo into a Blankie sound), see our [import guides](https://blankie.rest/guides).
+To import a sound, choose **File → Import** on Mac, or tap the **+** button in your Library on iPhone and iPad. For step-by-step instructions, see the import guide for [Mac](https://blankie.rest/guides/import-sounds-mac/) or [iPhone and iPad](https://blankie.rest/guides/import-sounds-iphone-ipad/). You can also [turn a Voice Memo into a Blankie sound](https://blankie.rest/guides/import-voice-memos/) or [convert a file Blankie can't open](https://blankie.rest/guides/convert-audio-files/).
+
+Need something to import? Here's [where to find free ambient sounds](https://blankie.rest/guides/find-free-ambient-sounds/) and [what their licenses mean](https://blankie.rest/guides/sound-licenses-explained/).
 
 ### Can I save my favorite sound combinations?
 
@@ -60,13 +64,15 @@ To save a preset, click the **+** button at the top of the sidebar (Mac and iPad
 
 To rename or delete a preset, right-click it on Mac (or touch and hold on iPhone and iPad) and choose "Edit Preset" or "Delete Preset."
 
+Learn more about [creating and theming presets](https://blankie.rest/guides/create-and-manage-presets/) or [sharing them with friends](https://blankie.rest/guides/share-presets/).
+
 ### What customization options are available?
 
-- You can import your own sounds and assign an icon to each one
+- You can import your own sounds, assign an icon to each one and adjust its [sound settings](https://blankie.rest/guides/custom-sound-settings/)
 - Give each preset its own accent color and Now Playing artwork
 - Set a grid or list layout for your sounds (iPhone and iPad)
 - Star presets as favorites
-- Set a sleep timer to stop playback automatically
+- Set a [sleep timer](https://blankie.rest/guides/sleep-timer/) to stop playback automatically
 - Set whether to auto-play on launch
 
 ## Playback and controls
@@ -86,6 +92,8 @@ To rename or delete a preset, right-click it on Mac (or touch and hold on iPhone
 - Use individual sliders for each sound
 - Access the "All Sounds" volume slider from the controls bar (speaker icon) to blend with other apps
 
+See [all the ways to control Blankie](https://blankie.rest/guides/control-blankie-anywhere/).
+
 ### What widgets does Blankie have?
 
 On iPhone and iPad, add **Now Playing**, **Favorites**, **Pinned Sound** or **Quick Mix** from the Home Screen widget gallery. Favorites and Quick Mix offer medium, large and portrait XL (iOS 27) sizes, plus custom widget colors; Now Playing and Pinned Sound are small. Edit the Pinned Sound widget to choose either a preset or a sound.
@@ -98,7 +106,7 @@ Blankie's actions are also available in Shortcuts on Mac, iPhone and iPad. You c
 
 ### Where can I find keyboard shortcuts for Mac?
 
-Access the full list of keyboard shortcuts from "Keyboard Shortcuts" in the Help menu.
+Access the full list of keyboard shortcuts from "Keyboard Shortcuts" in the Help menu, or see them all in the [keyboard shortcuts guide](https://blankie.rest/guides/keyboard-shortcuts-mac/).
 
 ### How do I access Settings?
 

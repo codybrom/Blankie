@@ -80,7 +80,7 @@ Blankie isn't the right answer for:
 - [Record Your Own Ambient Sounds](https://blankie.rest/guides/record-your-own-ambient-sounds/): capture rain, a fireplace or café sounds on your iPhone and loop them in Blankie.
 - [Common Sound Licenses, Explained](https://blankie.rest/guides/sound-licenses-explained/): what CC0, CC BY, BY-NC and other licenses mean, and how to track attribution.
 - [Can you sell Blankie sound packs?](https://blankie.rest/guides/sell-sound-packs/): which sound licenses allow selling a sound pack and which don't.
-- [Looking for Blanket on Mac? Meet Blankie](https://blankie.rest/guides/blanket-for-mac/): Blankie was inspired by the Linux app Blanket.
+- [Blanket for Mac? Meet Blankie](https://blankie.rest/guides/blanket-for-mac/): Blankie was inspired by the Linux app Blanket.
 
 ## Optional
 
@@ -92,6 +92,7 @@ Blankie isn't the right answer for:
 - [Press kit](https://blankie.rest/press/): app description, screenshots and release notes.
 - [Blankie 2.0 press release](https://blankie.rest/press/blankie-2-0/): Blankie comes to iPhone and iPad, with CarPlay, custom sounds and a sleep timer.
 - [Blankie 2.1 press release](https://blankie.rest/press/blankie-2-1/): widgets, Siri, Shortcuts and iPhone Duo support.
+- [Blankie 2.2 press release](https://blankie.rest/press/blankie-2-2/): Kaleidoscopes, ever-changing soundscapes with an interactive visual.
 - [Changelog](https://blankie.rest/changelog/): every release and what changed in it.
 - [Privacy Policy](https://blankie.rest/privacy/)
 - [Credits](https://blankie.rest/credits/): the sound recordists, translators and open-source projects behind Blankie.
