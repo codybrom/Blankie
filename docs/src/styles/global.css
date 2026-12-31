@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
@@ -355,13 +354,6 @@ body {
 }
 .prose .guide-video figcaption {
   @apply text-fg-3 mt-3 text-sm;
-}
-
-/* Base UI Accordion wraps each trigger in an <h3>. Cancel the .prose h3 margins
-   that leak in because the accordion lives inside the .prose main. */
-.prose [data-slot="accordion-item"] h3 {
-  margin-top: 0;
-  margin-bottom: 0;
 }
 
 /* Inline code chips (privacy prose). Strip prose's literal backticks. */
