@@ -26,30 +26,23 @@ const { title, description, dek, meta, noindex } = Astro.props;
       fade={68}
     />
     <div class="relative z-10 mx-auto max-w-5xl px-5">
-      <h1
-        class="text-[clamp(36px,5.4vw,64px)] leading-[1.02] font-semibold tracking-tighter text-balance"
-      >
+      <h1 class="text-[clamp(36px,5.4vw,64px)] leading-[1.02] font-semibold tracking-tighter text-balance">
         {title}
       </h1>
-      {
-        
-        dek && (
-          <p class="mx-auto mt-4.5 max-w-[60ch] text-lg/relaxed text-fg-2">
-            {dek}
-          </p>
-        )
-      }
+      {dek && (
+        <p class="mx-auto mt-4.5 max-w-[60ch] text-lg/relaxed text-fg-2">
+          {dek}
+        </p>
+      )}
       {meta && <p class="mt-4.5 text-sm text-fg-3">{meta}</p>}
     </div>
   </section>
 
-  {
-    Astro.slots.has("default") && (
-      <div class="page-body editorial-links relative z-10 mx-auto max-w-5xl px-5 pt-8 pb-20">
-        <slot />
-      </div>
-    )
-  }
+  {Astro.slots.has("default") && (
+    <div class="page-body editorial-links relative z-10 mx-auto max-w-5xl px-5 pt-8 pb-20">
+      <slot />
+    </div>
+  )}
   <slot name="after" />
 </Layout>
 

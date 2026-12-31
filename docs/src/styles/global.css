@@ -61,7 +61,7 @@
 
 /* Frosted surface for the homepage cards, chips and store buttons. */
 .glass {
-  @apply border-hair bg-glass border shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.05)];
+  @apply border border-hair bg-glass shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.05)];
   transition:
     border-color 0.25s,
     background 0.25s;
@@ -259,7 +259,7 @@ body {
    component). Inside .prose it cancels the typography plugin's blockquote
    decoration, since the markup carries its own quote marks. */
 .review-quote {
-  @apply bg-card ring-foreground/10 flex flex-col gap-3 rounded-xl p-6 ring-1;
+  @apply flex flex-col gap-3 rounded-xl bg-card p-6 ring-1 ring-foreground/10;
 }
 
 /* Vertical rhythm in article flow only, since grid layouts space cards themselves. */
@@ -297,7 +297,7 @@ body {
 .review-quote figcaption,
 .prose .review-quote figcaption {
   /* mt-auto pins the byline to the card bottom in equal-height grid rows */
-  @apply text-fg-3 mt-auto text-left text-xs;
+  @apply mt-auto text-left text-xs text-fg-3;
 }
 
 /* Framed screen recordings in guides ({{video:id}}). The frame is in the video,
@@ -324,10 +324,10 @@ body {
   @apply m-0 flex flex-col text-left;
 }
 .prose .guide-audio figcaption strong {
-  @apply text-fg-1 text-base font-semibold;
+  @apply text-base font-semibold text-fg-1;
 }
 .prose .guide-audio figcaption span {
-  @apply text-fg-3 text-sm;
+  @apply text-sm text-fg-3;
 }
 .prose .guide-audio audio {
   @apply mt-2 block w-full;
@@ -337,10 +337,10 @@ body {
   @apply mt-2.5 h-1 cursor-pointer overflow-hidden rounded-full bg-white/12;
 }
 .prose .guide-audio-fill {
-  @apply bg-accent-ink h-full w-0 rounded-full;
+  @apply h-full w-0 rounded-full bg-accent-ink;
 }
 .prose .guide-audio-play {
-  @apply bg-moon text-midnight grid size-12 shrink-0 cursor-pointer place-items-center rounded-full transition hover:scale-105;
+  @apply grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-moon text-midnight transition hover:scale-105;
 }
 .prose .guide-audio-play svg {
   @apply size-5;
@@ -353,7 +353,7 @@ body {
   @apply block;
 }
 .prose .guide-video figcaption {
-  @apply text-fg-3 mt-3 text-sm;
+  @apply mt-3 text-sm text-fg-3;
 }
 
 /* Inline code chips (privacy prose). Strip prose's literal backticks. */
@@ -407,7 +407,7 @@ body {
 /* Editorial inline links in `set:html` blocks (FAQ dek, credits "About" and
    asset values): accent-ink with a faint underline that solidifies on hover. */
 .editorial-links a {
-  @apply border-accent-ink/35 text-accent-ink border-b no-underline;
+  @apply border-b border-accent-ink/35 text-accent-ink no-underline;
 }
 /* Hidden heading anchor links, revealed by the .group:hover rule below. */
 .prose h3 a,

@@ -88,17 +88,15 @@ if (lastIndex < formatted.length) {
 }
 ---
 
-{
-  segments.map((segment) =>
-    segment.placeholder ? (
-      <code
-        class="mx-px rounded-sm bg-accent/15 px-1.5 align-baseline text-[0.8em] font-semibold tracking-wide text-accent-ink"
-        title={segment.raw}
-      >
-        {segment.label}
-      </code>
-    ) : (
-      segment.text
-    ),
-  )
-}
+{segments.map((segment) =>
+  segment.placeholder ? (
+    <code
+      class="mx-px rounded-sm bg-accent/15 px-1.5 align-baseline text-[0.8em] font-semibold tracking-wide text-accent-ink"
+      title={segment.raw}
+    >
+      {segment.label}
+    </code>
+  ) : (
+    segment.text
+  ),
+)}

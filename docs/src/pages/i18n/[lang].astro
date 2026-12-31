@@ -135,9 +135,7 @@ if (langData?.strings) {
 
     {/* Alert Bar */}
     <div class="mx-auto mb-8 max-w-xl">
-      <div
-        class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed border-hair-soft bg-white/2 px-4 py-2"
-      >
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-dashed border-hair-soft bg-white/2 px-4 py-2">
         <div class="flex items-center gap-2 text-lg italic">
           Blankie
           <Heart
@@ -180,190 +178,144 @@ if (langData?.strings) {
       </div>
     </div>
 
-    {
-      
-      !langData && (
-        <div class="mb-8 rounded-lg border border-destructive/40 bg-destructive/10 p-6">
-          <h2 class="mb-2 text-xl font-semibold">
-            Error Loading Translation Data
-          </h2>
-          <p>
-            We couldn't load the translation data for {langName}. Please try
-            again later or
-            <a
-              href={`/i18n/${lang}.json`}
-              class="text-accent-ink underline hover:text-white"
-              target="_blank" rel="noopener"
-            >
-              view the raw JSON file
-            </a>
-            .
-          </p>
-        </div>
-      )
-    }
+    {!langData && (
+      <div class="mb-8 rounded-lg border border-destructive/40 bg-destructive/10 p-6">
+        <h2 class="mb-2 text-xl font-semibold">
+          Error Loading Translation Data
+        </h2>
+        <p>
+          We couldn't load the translation data for {langName}. Please try again
+          later or
+          <a
+            href={`/i18n/${lang}.json`}
+            class="text-accent-ink underline hover:text-white"
+            target="_blank"
+            rel="noopener"
+          >
+            view the raw JSON file
+          </a>
+          .
+        </p>
+      </div>
+    )}
 
-    {
-      
-      langData && (
-        <>
-          {/* Statistics Card */}
-          <div class="overflow-hidden rounded-lg border border-hair bg-lift shadow-lg">
-            <div class="border-b border-hair bg-midnight p-5">
-              <div class="flex items-center justify-between">
-                {getTranslatorCredits(lang || "").length > 0 ? (
-                  <p class="text-sm text-fg-3">
-                    Translated by{" "}
-                    <span class="font-medium text-fg-1">
-                      {getTranslatorCredits(lang || "").join(", ")}
-                    </span>
-                  </p>
-                ) : (
-                  <div />
-                )}
+    {langData && (
+      <>
+        {/* Statistics Card */}
+        <div class="overflow-hidden rounded-lg border border-hair bg-lift shadow-lg">
+          <div class="border-b border-hair bg-midnight p-5">
+            <div class="flex items-center justify-between">
+              {getTranslatorCredits(lang || "").length > 0 ? (
                 <p class="text-sm text-fg-3">
-                  Last updated:{" "}
-                  <span
-                    id="localTime"
-                    data-timestamp={langData.metadata.extractedAt}
-                  >
-                    {langData.metadata.extractedAt}
+                  Translated by{" "}
+                  <span class="font-medium text-fg-1">
+                    {getTranslatorCredits(lang || "").join(", ")}
                   </span>
                 </p>
-              </div>
+              ) : (
+                <div />
+              )}
+              <p class="text-sm text-fg-3">
+                Last updated:{" "}
+                <span
+                  id="localTime"
+                  data-timestamp={langData.metadata.extractedAt}
+                >
+                  {langData.metadata.extractedAt}
+                </span>
+              </p>
             </div>
+          </div>
 
-            <div class="p-6">
-              {/* Statistics Grid */}
-              <div class="mb-6 grid grid-cols-1 gap-5 md:grid-cols-3">
-                <div class="rounded-lg border border-hair-soft bg-black/20 p-4 shadow-inner">
-                  <div class="mb-2 flex items-center">
-                    <div class="mr-2 size-3 rounded-full bg-accent" />
-                    <h2 class="font-medium text-fg-2">Finalized</h2>
-                  </div>
-                  <div class="mb-1 text-3xl font-bold text-white">
-                    {langData.statistics.translationPercentage}%
-                  </div>
-                  <div class="text-sm text-fg-3">
-                    {langData.statistics.translatedStrings} of{" "}
-                    {langData.statistics.totalStrings} strings
-                  </div>
+          <div class="p-6">
+            {/* Statistics Grid */}
+            <div class="mb-6 grid grid-cols-1 gap-5 md:grid-cols-3">
+              <div class="rounded-lg border border-hair-soft bg-black/20 p-4 shadow-inner">
+                <div class="mb-2 flex items-center">
+                  <div class="mr-2 size-3 rounded-full bg-accent" />
+                  <h2 class="font-medium text-fg-2">Finalized</h2>
                 </div>
-
-                <div class="rounded-lg border border-hair-soft bg-black/20 p-4 shadow-inner">
-                  <div class="mb-2 flex items-center">
-                    <div class="mr-2 size-3 rounded-full bg-warm" />
-                    <h2 class="font-medium text-fg-2">Needs Review</h2>
-                  </div>
-                  <div class="mb-1 text-3xl font-bold text-white">
-                    {langData.statistics.needsReviewPercentage}%
-                  </div>
-                  <div class="text-sm text-fg-3">
-                    {langData.statistics.needsReviewStrings} of{" "}
-                    {langData.statistics.totalStrings} strings
-                  </div>
+                <div class="mb-1 text-3xl font-bold text-white">
+                  {langData.statistics.translationPercentage}%
                 </div>
-
-                <div class="rounded-lg border border-hair-soft bg-black/20 p-4 shadow-inner">
-                  <div class="mb-2 flex items-center">
-                    <div class="mr-2 size-3 rounded-full bg-accent-ink" />
-                    <h2 class="font-medium text-fg-2">Overall Progress</h2>
-                  </div>
-                  <div class="mb-1 text-3xl font-bold text-white">
-                    {getCombinedProgress(langData.statistics)}%
-                  </div>
-                  <div class="text-sm text-fg-3">
-                    {langData.statistics.totalStrings} total strings
-                  </div>
+                <div class="text-sm text-fg-3">
+                  {langData.statistics.translatedStrings} of{" "}
+                  {langData.statistics.totalStrings} strings
                 </div>
               </div>
 
-              <div class="mb-6">
-                <div class="mb-2 text-sm font-medium text-fg-2">
-                  Translation Progress
+              <div class="rounded-lg border border-hair-soft bg-black/20 p-4 shadow-inner">
+                <div class="mb-2 flex items-center">
+                  <div class="mr-2 size-3 rounded-full bg-warm" />
+                  <h2 class="font-medium text-fg-2">Needs Review</h2>
                 </div>
-                <div class="h-6 w-full overflow-hidden rounded-full bg-black/40 shadow-inner">
-                  <div class="flex h-full">
-                    <div
-                      class="h-full bg-accent transition-all duration-500"
-                      style={`width: ${langData.statistics.translationPercentage}%`}
-                    />
-                    <div
-                      class="h-full bg-warm transition-all duration-500"
-                      style={`width: ${langData.statistics.needsReviewPercentage}%`}
-                    />
-                  </div>
+                <div class="mb-1 text-3xl font-bold text-white">
+                  {langData.statistics.needsReviewPercentage}%
                 </div>
-                <div class="mt-2 flex justify-between text-xs text-fg-3">
-                  <div class="flex items-center">
-                    <span class="mr-1 inline-block size-2 rounded-full bg-accent" />
-                    <span>Finalized</span>
-                  </div>
-                  <div class="flex items-center">
-                    <span class="mr-1 inline-block size-2 rounded-full bg-warm" />
-                    <span>Needs Review</span>
-                  </div>
-                  <div class="flex items-center">
-                    <span class="mr-1 inline-block size-2 rounded-full bg-fg-3/50" />
-                    <span>Not Translated</span>
-                  </div>
+                <div class="text-sm text-fg-3">
+                  {langData.statistics.needsReviewStrings} of{" "}
+                  {langData.statistics.totalStrings} strings
+                </div>
+              </div>
+
+              <div class="rounded-lg border border-hair-soft bg-black/20 p-4 shadow-inner">
+                <div class="mb-2 flex items-center">
+                  <div class="mr-2 size-3 rounded-full bg-accent-ink" />
+                  <h2 class="font-medium text-fg-2">Overall Progress</h2>
+                </div>
+                <div class="mb-1 text-3xl font-bold text-white">
+                  {getCombinedProgress(langData.statistics)}%
+                </div>
+                <div class="text-sm text-fg-3">
+                  {langData.statistics.totalStrings} total strings
                 </div>
               </div>
             </div>
 
-            {/* Footer with Actions */}
-            <div class="flex flex-col items-center justify-between gap-4 border-t border-hair bg-black/20 p-4 sm:flex-row">
-              <div class="flex flex-wrap gap-3">
-                <a
-                  href={`/i18n/${lang}.json`}
-                  target="_blank"
-                  class="inline-flex items-center rounded-md border border-hair bg-lift px-4 py-2 text-sm text-accent-ink transition-colors hover:bg-white/10 hover:text-white" rel="noopener"
-                >
-                  <svg aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="mr-2 size-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                    />
-                  </svg>
-                  View JSON
-                </a>
-
-                <a
-                  href={`/i18n/${lang}.csv`}
-                  download
-                  class="inline-flex items-center rounded-md border border-hair bg-lift px-4 py-2 text-sm text-accent-ink transition-colors hover:bg-white/10 hover:text-white"
-                >
-                  <svg aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="mr-2 size-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                    />
-                  </svg>
-                  Download CSV
-                </a>
+            <div class="mb-6">
+              <div class="mb-2 text-sm font-medium text-fg-2">
+                Translation Progress
               </div>
+              <div class="h-6 w-full overflow-hidden rounded-full bg-black/40 shadow-inner">
+                <div class="flex h-full">
+                  <div
+                    class="h-full bg-accent transition-all duration-500"
+                    style={`width: ${langData.statistics.translationPercentage}%`}
+                  />
+                  <div
+                    class="h-full bg-warm transition-all duration-500"
+                    style={`width: ${langData.statistics.needsReviewPercentage}%`}
+                  />
+                </div>
+              </div>
+              <div class="mt-2 flex justify-between text-xs text-fg-3">
+                <div class="flex items-center">
+                  <span class="mr-1 inline-block size-2 rounded-full bg-accent" />
+                  <span>Finalized</span>
+                </div>
+                <div class="flex items-center">
+                  <span class="mr-1 inline-block size-2 rounded-full bg-warm" />
+                  <span>Needs Review</span>
+                </div>
+                <div class="flex items-center">
+                  <span class="mr-1 inline-block size-2 rounded-full bg-fg-3/50" />
+                  <span>Not Translated</span>
+                </div>
+              </div>
+            </div>
+          </div>
 
+          {/* Footer with Actions */}
+          <div class="flex flex-col items-center justify-between gap-4 border-t border-hair bg-black/20 p-4 sm:flex-row">
+            <div class="flex flex-wrap gap-3">
               <a
-                href="/contributing/"
-                class="inline-flex items-center rounded-md bg-primary-blue px-5 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-deep-blue"
+                href={`/i18n/${lang}.json`}
+                target="_blank"
+                class="inline-flex items-center rounded-md border border-hair bg-lift px-4 py-2 text-sm text-accent-ink transition-colors hover:bg-white/10 hover:text-white"
+                rel="noopener"
               >
-                <svg aria-hidden="true"
+                <svg
+                  aria-hidden="true"
                   xmlns="http://www.w3.org/2000/svg"
                   class="mr-2 size-4"
                   fill="none"
@@ -374,209 +326,256 @@ if (langData?.strings) {
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     stroke-width="2"
-                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
                   />
                 </svg>
-                How to Contribute
+                View JSON
+              </a>
+
+              <a
+                href={`/i18n/${lang}.csv`}
+                download
+                class="inline-flex items-center rounded-md border border-hair bg-lift px-4 py-2 text-sm text-accent-ink transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <svg
+                  aria-hidden="true"
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="mr-2 size-4"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                  />
+                </svg>
+                Download CSV
               </a>
             </div>
+
+            <a
+              href="/contributing/"
+              class="inline-flex items-center rounded-md bg-primary-blue px-5 py-2 text-sm font-medium text-white no-underline transition-colors hover:bg-deep-blue"
+            >
+              <svg
+                aria-hidden="true"
+                xmlns="http://www.w3.org/2000/svg"
+                class="mr-2 size-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                />
+              </svg>
+              How to Contribute
+            </a>
           </div>
+        </div>
 
-          {/* Tabs for different string categories */}
-          <div class="mb-8">
-            <div class="border-b border-hair">
-              <div class="-mb-px flex flex-wrap" id="tabs" role="tablist">
-                {[
-                  {
-                    id: "translated",
-                    label: "Finalized",
-                    count: groupedStrings.translated.length,
-                    target: "#translated",
-                  },
-                  {
-                    id: "needs-translation",
-                    label: "Needs Translation",
-                    count: groupedStrings.needsTranslation.length,
-                    target: "#needs-translation",
-                  },
-                  {
-                    id: "needs-review",
-                    label: "Needs Review",
-                    count: groupedStrings.needsReview.length,
-                    target: "#needs-review",
-                  },
-                ]
-                  .sort((a, b) => b.count - a.count)
-                  .map((tab) => (
-                    <div class="mr-2">
-                      <button
-                        class={`inline-block rounded-t-lg border-b-2 p-4 ${
-                          tab.count > 0
-                            ? "border-transparent hover:border-fg-2 hover:text-fg-2"
-                            : "cursor-not-allowed border-transparent text-fg-3 opacity-50"
-                        }`}
-                        id={`${tab.id}-tab`}
-                        data-tabs-target={tab.target}
-                        type="button"
-                        role="tab"
-                        aria-controls={tab.id}
-                        aria-selected="false"
-                        disabled={tab.count === 0}
-                      >
-                        {tab.label}
-                        <span class="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs">
-                          {tab.count}
-                        </span>
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </div>
-
-            <div id="tab-content">
-              <div
-                class="mt-4 block rounded-lg bg-lift p-4"
-                id="needs-review"
-                role="tabpanel"
-                aria-labelledby="needs-review-tab"
-              >
-                {groupedStrings.needsReview.length === 0 ? (
-                  <p class="text-fg-3 italic">No strings need review.</p>
-                ) : (
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                      <thead class="bg-midnight text-xs uppercase">
-                        <tr>
-                          <th scope="col" class="w-1/2 px-4 py-3">
-                            Source
-                          </th>
-                          <th scope="col" class="w-1/2 px-4 py-3">
-                            Translation
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {groupedStrings.needsReview.map(([, item]) => (
-                          <tr class="border-b border-hair">
-                            <td class="px-4 py-3 align-top">
-                              <div class="text-fg-1">
-                                <FormatString text={item.source} />
-                              </div>
-                              {item.comment && (
-                                <div class="mt-1 text-xs text-fg-3 italic">
-                                  {item.comment}
-                                </div>
-                              )}
-                            </td>
-                            <td class="px-4 py-3 align-top font-medium text-warm">
-                              <FormatString text={item.target} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+        {/* Tabs for different string categories */}
+        <div class="mb-8">
+          <div class="border-b border-hair">
+            <div class="-mb-px flex flex-wrap" id="tabs" role="tablist">
+              {[
+                {
+                  id: "translated",
+                  label: "Finalized",
+                  count: groupedStrings.translated.length,
+                  target: "#translated",
+                },
+                {
+                  id: "needs-translation",
+                  label: "Needs Translation",
+                  count: groupedStrings.needsTranslation.length,
+                  target: "#needs-translation",
+                },
+                {
+                  id: "needs-review",
+                  label: "Needs Review",
+                  count: groupedStrings.needsReview.length,
+                  target: "#needs-review",
+                },
+              ]
+                .sort((a, b) => b.count - a.count)
+                .map((tab) => (
+                  <div class="mr-2">
+                    <button
+                      class={`inline-block rounded-t-lg border-b-2 p-4 ${
+                        tab.count > 0
+                          ? "border-transparent hover:border-fg-2 hover:text-fg-2"
+                          : "cursor-not-allowed border-transparent text-fg-3 opacity-50"
+                      }`}
+                      id={`${tab.id}-tab`}
+                      data-tabs-target={tab.target}
+                      type="button"
+                      role="tab"
+                      aria-controls={tab.id}
+                      aria-selected="false"
+                      disabled={tab.count === 0}
+                    >
+                      {tab.label}
+                      <span class="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs">
+                        {tab.count}
+                      </span>
+                    </button>
                   </div>
-                )}
-              </div>
-
-              <div
-                class="mt-4 hidden rounded-lg bg-lift p-4"
-                id="needs-translation"
-                role="tabpanel"
-                aria-labelledby="needs-translation-tab"
-              >
-                {groupedStrings.needsTranslation.length === 0 ? (
-                  <p class="text-fg-3 italic">
-                    All strings have translations.
-                  </p>
-                ) : (
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                      <thead class="bg-midnight text-xs uppercase">
-                        <tr>
-                          <th scope="col" class="w-1/2 px-4 py-3">
-                            Source
-                          </th>
-                          <th scope="col" class="w-1/2 px-4 py-3">
-                            Translation
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {groupedStrings.needsTranslation.map(([, item]) => (
-                          <tr class="border-b border-hair">
-                            <td class="px-4 py-3 align-top">
-                              <div class="text-fg-1">
-                                <FormatString text={item.source} />
-                              </div>
-                              {item.comment && (
-                                <div class="mt-1 text-xs text-fg-3 italic">
-                                  {item.comment}
-                                </div>
-                              )}
-                            </td>
-                            <td class="px-4 py-3 align-top text-fg-3 italic">
-                              {item.target ? <FormatString text={item.target} /> : "—"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              <div
-                class="mt-4 hidden rounded-lg bg-lift p-4"
-                id="translated"
-                role="tabpanel"
-                aria-labelledby="translated-tab"
-              >
-                {groupedStrings.translated.length === 0 ? (
-                  <p class="text-fg-3 italic">
-                    No strings have been finalized yet.
-                  </p>
-                ) : (
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm">
-                      <thead class="bg-midnight text-xs uppercase">
-                        <tr>
-                          <th scope="col" class="w-1/2 px-4 py-3">
-                            Source
-                          </th>
-                          <th scope="col" class="w-1/2 px-4 py-3">
-                            Translation
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {groupedStrings.translated.map(([, item]) => (
-                          <tr class="border-b border-hair">
-                            <td class="px-4 py-3 align-top">
-                              <div class="text-fg-1">
-                                <FormatString text={item.source} />
-                              </div>
-                              {item.comment && (
-                                <div class="mt-1 text-xs text-fg-3 italic">
-                                  {item.comment}
-                                </div>
-                              )}
-                            </td>
-                            <td class="px-4 py-3 align-top text-fg-1">
-                              <FormatString text={item.target} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
+                ))}
             </div>
           </div>
-        </>
-      )
-    }
+
+          <div id="tab-content">
+            <div
+              class="mt-4 block rounded-lg bg-lift p-4"
+              id="needs-review"
+              role="tabpanel"
+              aria-labelledby="needs-review-tab"
+            >
+              {groupedStrings.needsReview.length === 0 ? (
+                <p class="text-fg-3 italic">No strings need review.</p>
+              ) : (
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-midnight text-xs uppercase">
+                      <tr>
+                        <th scope="col" class="w-1/2 px-4 py-3">
+                          Source
+                        </th>
+                        <th scope="col" class="w-1/2 px-4 py-3">
+                          Translation
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {groupedStrings.needsReview.map(([, item]) => (
+                        <tr class="border-b border-hair">
+                          <td class="px-4 py-3 align-top">
+                            <div class="text-fg-1">
+                              <FormatString text={item.source} />
+                            </div>
+                            {item.comment && (
+                              <div class="mt-1 text-xs text-fg-3 italic">
+                                {item.comment}
+                              </div>
+                            )}
+                          </td>
+                          <td class="px-4 py-3 align-top font-medium text-warm">
+                            <FormatString text={item.target} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div
+              class="mt-4 hidden rounded-lg bg-lift p-4"
+              id="needs-translation"
+              role="tabpanel"
+              aria-labelledby="needs-translation-tab"
+            >
+              {groupedStrings.needsTranslation.length === 0 ? (
+                <p class="text-fg-3 italic">All strings have translations.</p>
+              ) : (
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-midnight text-xs uppercase">
+                      <tr>
+                        <th scope="col" class="w-1/2 px-4 py-3">
+                          Source
+                        </th>
+                        <th scope="col" class="w-1/2 px-4 py-3">
+                          Translation
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {groupedStrings.needsTranslation.map(([, item]) => (
+                        <tr class="border-b border-hair">
+                          <td class="px-4 py-3 align-top">
+                            <div class="text-fg-1">
+                              <FormatString text={item.source} />
+                            </div>
+                            {item.comment && (
+                              <div class="mt-1 text-xs text-fg-3 italic">
+                                {item.comment}
+                              </div>
+                            )}
+                          </td>
+                          <td class="px-4 py-3 align-top text-fg-3 italic">
+                            {item.target ? (
+                              <FormatString text={item.target} />
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div
+              class="mt-4 hidden rounded-lg bg-lift p-4"
+              id="translated"
+              role="tabpanel"
+              aria-labelledby="translated-tab"
+            >
+              {groupedStrings.translated.length === 0 ? (
+                <p class="text-fg-3 italic">
+                  No strings have been finalized yet.
+                </p>
+              ) : (
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-sm">
+                    <thead class="bg-midnight text-xs uppercase">
+                      <tr>
+                        <th scope="col" class="w-1/2 px-4 py-3">
+                          Source
+                        </th>
+                        <th scope="col" class="w-1/2 px-4 py-3">
+                          Translation
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {groupedStrings.translated.map(([, item]) => (
+                        <tr class="border-b border-hair">
+                          <td class="px-4 py-3 align-top">
+                            <div class="text-fg-1">
+                              <FormatString text={item.source} />
+                            </div>
+                            {item.comment && (
+                              <div class="mt-1 text-xs text-fg-3 italic">
+                                {item.comment}
+                              </div>
+                            )}
+                          </td>
+                          <td class="px-4 py-3 align-top text-fg-1">
+                            <FormatString text={item.target} />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </>
+    )}
   </div>
 </Layout>
 

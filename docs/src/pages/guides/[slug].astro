@@ -164,7 +164,12 @@ const jsonLd = ldGraph(
 );
 ---
 
-<Layout title={title} description={description} image={cover} imageAlt={coverAlt}>
+<Layout
+  title={title}
+  description={description}
+  image={cover}
+  imageAlt={coverAlt}
+>
   <article>
     <section class="relative pt-31 text-center">
       <Glow
@@ -188,75 +193,67 @@ const jsonLd = ldGraph(
           {description}
         </p>
         <div class="mt-6 flex flex-wrap items-center justify-center text-[13px] text-fg-3 [&>span+span]:border-l [&>span+span]:border-hair-soft">
-          {
-            author && (
-              <span class="inline-flex items-center gap-1.5 px-3.5">
-                <PenLine size={14} /> By {author}
-              </span>
-            )
-          }
+          {author && (
+            <span class="inline-flex items-center gap-1.5 px-3.5">
+              <PenLine size={14} /> By {author}
+            </span>
+          )}
           <span class="inline-flex items-center gap-1.5 px-3.5">
             <BookOpen size={14} /> {read}
           </span>
-          {
-            updated && (
-              <span class="inline-flex items-center gap-1.5 px-3.5">
-                <RefreshCw size={14} /> Updated {displayMonth(updated)}
-              </span>
-            )
-          }
-          {
-            platforms && (
-              <span class="inline-flex items-center gap-1.5 px-3.5">
-                <MonitorSmartphone size={14} /> {platforms}
-              </span>
-            )
-          }
+          {updated && (
+            <span class="inline-flex items-center gap-1.5 px-3.5">
+              <RefreshCw size={14} /> Updated {displayMonth(updated)}
+            </span>
+          )}
+          {platforms && (
+            <span class="inline-flex items-center gap-1.5 px-3.5">
+              <MonitorSmartphone size={14} /> {platforms}
+            </span>
+          )}
         </div>
       </div>
     </section>
 
-    <Prose html={content} class="prose-lg mx-auto max-w-3xl px-5 pt-14" />
+    <Prose html={content} class="mx-auto prose-lg max-w-3xl px-5 pt-14" />
 
-    {
-      relatedGuides.length > 0 && (
-        <section class="mx-auto mt-14 max-w-5xl px-5">
-          <h2 class="mb-5 text-2xl font-semibold tracking-tight text-fg-1">
-            Keep reading
-          </h2>
-          <div class="grid grid-cols-1 gap-4.5 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3">
-            {relatedGuides.map((g) => {
-              const ChipIcon = CAT_ICONS[g.data.category];
-              return (
-                <Card
-                  variant="outline"
-                  href={`/guides/${g.id}/`}
-                  class="group flex min-h-37.5 flex-col p-4.5 pb-4 no-underline"
-                >
-                  <Badge variant="pill" class="mb-3">
-                    <ChipIcon size={13} />
-                    {CAT_LABELS[g.data.category]}
-                  </Badge>
-                  <h3 class="text-[16.5px] leading-[1.22] font-semibold tracking-tight text-fg-1">
-                    {g.data.title}
-                  </h3>
-                  <p class="mt-1.75 line-clamp-2 text-[13px] leading-normal text-fg-2">
-                    {g.data.description}
-                  </p>
-                  <span class="mt-auto flex items-center gap-1.75 pt-4 text-sm font-semibold text-accent-ink">
-                    Read the guide{" "}
-                    <ArrowRight
-                      size={15}
-                      class="transition-transform group-hover:translate-x-0.5"
-                    />
-                  </span>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
-      )
-    }
+    {relatedGuides.length > 0 && (
+      <section class="mx-auto mt-14 max-w-5xl px-5">
+        <h2 class="mb-5 text-2xl font-semibold tracking-tight text-fg-1">
+          Keep reading
+        </h2>
+        <div class="grid grid-cols-1 gap-4.5 min-[600px]:grid-cols-2 min-[900px]:grid-cols-3">
+          {relatedGuides.map((g) => {
+            const ChipIcon = CAT_ICONS[g.data.category];
+            return (
+              <Card
+                variant="outline"
+                href={`/guides/${g.id}/`}
+                class="group flex min-h-37.5 flex-col p-4.5 pb-4 no-underline"
+              >
+                <Badge variant="pill" class="mb-3">
+                  <ChipIcon size={13} />
+                  {CAT_LABELS[g.data.category]}
+                </Badge>
+                <h3 class="text-[16.5px] leading-[1.22] font-semibold tracking-tight text-fg-1">
+                  {g.data.title}
+                </h3>
+                <p class="mt-1.75 line-clamp-2 text-[13px] leading-normal text-fg-2">
+                  {g.data.description}
+                </p>
+                <span class="mt-auto flex items-center gap-1.75 pt-4 text-sm font-semibold text-accent-ink">
+                  Read the guide{" "}
+                  <ArrowRight
+                    size={15}
+                    class="transition-transform group-hover:translate-x-0.5"
+                  />
+                </span>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+    )}
 
     <DownloadCTA
       platforms={platforms}
@@ -269,71 +266,97 @@ const jsonLd = ldGraph(
   <script>
     // Guide audio players: swap the native controls for the play button and a
     // progress slider that seeks by click or arrow keys.
-    document.querySelectorAll<HTMLElement>("[data-guide-audio]").forEach((player) => {
-      const audio = player.querySelector("audio");
-      const button = player.querySelector<HTMLButtonElement>(".guide-audio-play");
-      const track = player.querySelector<HTMLElement>(".guide-audio-track");
-      const fill = player.querySelector<HTMLElement>(".guide-audio-fill");
-      if (!audio || !button || !track || !fill) return;
-      const label = button.getAttribute("aria-label") ?? "";
-      audio.controls = false;
-      audio.hidden = true;
-      button.hidden = false;
-      track.hidden = false;
-      const sync = () => {
-        player.classList.toggle("is-playing", !audio.paused);
-        button.setAttribute("aria-label", audio.paused ? label : label.replace(/^Play/, "Pause"));
-      };
-      button.addEventListener("click", () => {
-        if (audio.paused) void audio.play();
-        else audio.pause();
-      });
-      audio.addEventListener("play", sync);
-      audio.addEventListener("pause", sync);
-      audio.addEventListener("ended", () => {
-        audio.currentTime = 0;
-        fill.style.width = "0";
-      });
-      const clock = (seconds: number) =>
-        `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-      const progress = () => {
-        if (!audio.duration) return;
-        fill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
-        track.setAttribute("aria-valuemax", String(Math.round(audio.duration)));
-        track.setAttribute("aria-valuenow", String(Math.round(audio.currentTime)));
-        track.setAttribute("aria-valuetext", `${clock(audio.currentTime)} of ${clock(audio.duration)}`);
-      };
-      audio.addEventListener("loadedmetadata", progress);
-      audio.addEventListener("timeupdate", progress);
-      track.addEventListener("click", (event) => {
-        if (!audio.duration) return;
-        const box = track.getBoundingClientRect();
-        audio.currentTime = ((event.clientX - box.left) / box.width) * audio.duration;
-      });
-      track.addEventListener("keydown", (event) => {
-        if (!audio.duration) return;
-        const step = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[event.key];
-        if (step !== undefined) {
-          audio.currentTime = Math.min(Math.max(audio.currentTime + step, 0), audio.duration);
-        } else if (event.key === "Home") {
+    document
+      .querySelectorAll<HTMLElement>("[data-guide-audio]")
+      .forEach((player) => {
+        const audio = player.querySelector("audio");
+        const button =
+          player.querySelector<HTMLButtonElement>(".guide-audio-play");
+        const track = player.querySelector<HTMLElement>(".guide-audio-track");
+        const fill = player.querySelector<HTMLElement>(".guide-audio-fill");
+        if (!audio || !button || !track || !fill) return;
+        const label = button.getAttribute("aria-label") ?? "";
+        audio.controls = false;
+        audio.hidden = true;
+        button.hidden = false;
+        track.hidden = false;
+        const sync = () => {
+          player.classList.toggle("is-playing", !audio.paused);
+          button.setAttribute(
+            "aria-label",
+            audio.paused ? label : label.replace(/^Play/, "Pause"),
+          );
+        };
+        button.addEventListener("click", () => {
+          if (audio.paused) void audio.play();
+          else audio.pause();
+        });
+        audio.addEventListener("play", sync);
+        audio.addEventListener("pause", sync);
+        audio.addEventListener("ended", () => {
           audio.currentTime = 0;
-        } else if (event.key === "End") {
-          audio.currentTime = audio.duration;
-        } else {
-          return;
-        }
-        event.preventDefault();
+          fill.style.width = "0";
+        });
+        const clock = (seconds: number) =>
+          `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+        const progress = () => {
+          if (!audio.duration) return;
+          fill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+          track.setAttribute(
+            "aria-valuemax",
+            String(Math.round(audio.duration)),
+          );
+          track.setAttribute(
+            "aria-valuenow",
+            String(Math.round(audio.currentTime)),
+          );
+          track.setAttribute(
+            "aria-valuetext",
+            `${clock(audio.currentTime)} of ${clock(audio.duration)}`,
+          );
+        };
+        audio.addEventListener("loadedmetadata", progress);
+        audio.addEventListener("timeupdate", progress);
+        track.addEventListener("click", (event) => {
+          if (!audio.duration) return;
+          const box = track.getBoundingClientRect();
+          audio.currentTime =
+            ((event.clientX - box.left) / box.width) * audio.duration;
+        });
+        track.addEventListener("keydown", (event) => {
+          if (!audio.duration) return;
+          const step = {
+            ArrowLeft: -5,
+            ArrowDown: -5,
+            ArrowRight: 5,
+            ArrowUp: 5,
+          }[event.key];
+          if (step !== undefined) {
+            audio.currentTime = Math.min(
+              Math.max(audio.currentTime + step, 0),
+              audio.duration,
+            );
+          } else if (event.key === "Home") {
+            audio.currentTime = 0;
+          } else if (event.key === "End") {
+            audio.currentTime = audio.duration;
+          } else {
+            return;
+          }
+          event.preventDefault();
+        });
       });
-    });
   </script>
 
   <script>
     // Framed guide videos hold their first frame when the OS asks to reduce motion.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.querySelectorAll<HTMLVideoElement>("video[data-guide-loop]").forEach((v) => {
-        v.autoplay = false;
-        v.pause();
-      });
+      document
+        .querySelectorAll<HTMLVideoElement>("video[data-guide-loop]")
+        .forEach((v) => {
+          v.autoplay = false;
+          v.pause();
+        });
     }
   </script>
 

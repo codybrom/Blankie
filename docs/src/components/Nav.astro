@@ -12,9 +12,7 @@ const navLinks: NavLink[] = [
 ];
 ---
 
-<header
-  class="fixed top-0 z-50 w-full border-b border-white/10 bg-navy-deep/80 backdrop-blur-md sm:top-(--banner-h)"
->
+<header class="fixed top-0 z-50 w-full border-b border-white/10 bg-navy-deep/80 backdrop-blur-md sm:top-(--banner-h)">
   <div class="mx-auto max-w-7xl p-4 sm:px-6 lg:px-8">
     <nav class="flex items-center justify-between">
       <a
@@ -36,21 +34,19 @@ const navLinks: NavLink[] = [
 
       <!-- Desktop Navigation (lg+) -->
       <div class="hidden items-center gap-x-1 lg:flex">
-        {
-          navLinks.map((link) => (
-            <a
-              href={link.href}
-              class:list={[
-                "rounded-full px-3.5 py-2 text-sm font-medium no-underline transition-colors duration-200",
-                currentPath === link.href
-                  ? "bg-white/10 text-white"
-                  : "text-white/65 hover:bg-white/5 hover:text-white",
-              ]}
-            >
-              {link.label}
-            </a>
-          ))
-        }
+        {navLinks.map((link) => (
+          <a
+            href={link.href}
+            class:list={[
+              "rounded-full px-3.5 py-2 text-sm font-medium no-underline transition-colors duration-200",
+              currentPath === link.href
+                ? "bg-white/10 text-white"
+                : "text-white/65 hover:bg-white/5 hover:text-white",
+            ]}
+          >
+            {link.label}
+          </a>
+        ))}
         <a
           href="/#download"
           class="ml-2 rounded-full bg-primary-blue px-6 py-2 text-sm font-medium text-white no-underline transition-all duration-300 hover:bg-deep-blue"

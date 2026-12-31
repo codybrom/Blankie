@@ -57,50 +57,47 @@ const columns = [
         <span class="text-lg font-semibold tracking-tight">Blankie</span>
       </a>
       <p class="mt-3 text-muted-foreground">
-        Free and open-source ambient sound mixer for Mac, iPhone, iPad, CarPlay and HomeView.
+        Free and open-source ambient sound mixer for Mac, iPhone, iPad, CarPlay
+        and HomeView.
       </p>
       <div class="mt-5 flex items-center gap-4">
-        {
-          socials.map((s) => (
-            <a
-              class="group"
-              href={s.href}
-              aria-label={s.label}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Image
-                src={s.src}
-                alt={s.label}
-                width="20"
-                height="20"
-                loading="lazy"
-                class="size-5 filter-[brightness(0)_invert(0.55)] transition-[filter] group-hover:filter-[brightness(0)_invert(0.95)]"
-              />
-            </a>
-          ))
-        }
+        {socials.map((s) => (
+          <a
+            class="group"
+            href={s.href}
+            aria-label={s.label}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Image
+              src={s.src}
+              alt={s.label}
+              width="20"
+              height="20"
+              loading="lazy"
+              class="size-5 filter-[brightness(0)_invert(0.55)] transition-[filter] group-hover:filter-[brightness(0)_invert(0.95)]"
+            />
+          </a>
+        ))}
       </div>
     </div>
 
     <div class="flex flex-wrap gap-8">
-      {
-        columns.map((col) => (
-          <div>
-            <h2 class="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {col.title}
-            </h2>
-            {col.links.map((link) => (
-              <a
-                href={link.href}
-                class="block py-1 text-muted-foreground no-underline transition-colors hover:text-white"
-              >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        ))
-      }
+      {columns.map((col) => (
+        <div>
+          <h2 class="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            {col.title}
+          </h2>
+          {col.links.map((link) => (
+            <a
+              href={link.href}
+              class="block py-1 text-muted-foreground no-underline transition-colors hover:text-white"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+      ))}
     </div>
   </div>
 
@@ -108,27 +105,35 @@ const columns = [
     <div class="flex flex-col justify-between gap-2 sm:flex-row">
       <span>
         © 2026 Cody Bromley and contributors ·{" "}
-        <a href="/about/" class="underline transition-colors hover:text-white"
-          >About</a
-        > ·{" "}
-        <a href="/contact/" class="underline transition-colors hover:text-white"
-          >Contact</a
-        > ·{" "}
+        <a href="/about/" class="underline transition-colors hover:text-white">
+          About
+        </a>{" "}
+        ·{" "}
+        <a
+          href="/contact/"
+          class="underline transition-colors hover:text-white"
+        >
+          Contact
+        </a>{" "}
+        ·{" "}
         <a
           href="/privacy/"
-          class="underline transition-colors hover:text-white">Privacy Policy</a
+          class="underline transition-colors hover:text-white"
         >
+          Privacy Policy
+        </a>
       </span>
       <span>
         Inspired by{" "}
         <a
           href="https://apps.gnome.org/Blanket/"
-          class="underline transition-colors hover:text-white">Blanket</a
-        > for Linux
+          class="underline transition-colors hover:text-white"
+        >
+          Blanket
+        </a>{" "}
+        for Linux
       </span>
     </div>
-    <p class="mt-4 text-xs text-fg-3">
-      {APPLE_TRADEMARKS}
-    </p>
+    <p class="mt-4 text-xs text-fg-3">{APPLE_TRADEMARKS}</p>
   </div>
 </footer>

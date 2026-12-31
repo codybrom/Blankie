@@ -17,6 +17,10 @@ const { term, class: className } = Astro.props;
     className,
   )}
 >
-  <dt class="text-xs font-semibold tracking-wide text-fg-3 uppercase">{term}</dt>
-  <dd class="m-0"><slot /></dd>
+  <dt class="text-xs font-semibold tracking-wide text-fg-3 uppercase">
+    {term}
+  </dt>
+  <dd class="m-0">
+    <slot />
+  </dd>
 </div>

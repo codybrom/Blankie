@@ -39,7 +39,15 @@ if (platforms === "Mac") stores.reverse();
 <section class="mx-auto mt-20 max-w-190 px-5 pb-24">
   <div
     class="relative flex items-center gap-7 overflow-hidden rounded-[22px] border border-hair px-8.5 py-7.5 shadow-[0_18px_44px_rgba(0,0,0,0.34),inset_0_0_0_0.5px_rgba(255,255,255,0.05)] max-[560px]:flex-col-reverse max-[560px]:items-start max-[560px]:gap-5 max-[560px]:p-6.5"
-    style="background:radial-gradient(130% 150% at 100% 0%,color-mix(in srgb,var(--color-accent-blue) 16%,transparent),transparent 58%),var(--color-lift)"
+    style="
+      background:
+        radial-gradient(
+          130% 150% at 100% 0%,
+          color-mix(in srgb, var(--color-accent-blue) 16%, transparent),
+          transparent 58%
+        ),
+        var(--color-lift);
+    "
   >
     <div class="min-w-0 flex-1">
       <h2 class="text-2xl/tight font-semibold tracking-tight text-fg-1">
@@ -47,18 +55,16 @@ if (platforms === "Mac") stores.reverse();
       </h2>
       <p class="mt-2 max-w-[54ch] text-sm/relaxed text-fg-2">{blurb}</p>
       <div class="mt-5 flex flex-wrap gap-3">
-        {
-          stores.map(({ href, badge, label, alt }) => (
-            <a
-              class="inline-block transition hover:-translate-y-px"
-              href={href}
-              aria-label={label}
-              data-app-store={badge === appStoreBadge ? "" : undefined}
-            >
-              <Image src={badge} alt={alt} class="h-11 w-auto" loading="lazy" />
-            </a>
-          ))
-        }
+        {stores.map(({ href, badge, label, alt }) => (
+          <a
+            class="inline-block transition hover:-translate-y-px"
+            href={href}
+            aria-label={label}
+            data-app-store={badge === appStoreBadge ? "" : undefined}
+          >
+            <Image src={badge} alt={alt} class="h-11 w-auto" loading="lazy" />
+          </a>
+        ))}
       </div>
     </div>
     <Image

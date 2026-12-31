@@ -39,22 +39,29 @@ import { Download, X } from "@lucide/astro";
 <script>
   const zoom = document.querySelector<HTMLDialogElement>("#zoom");
   const zoomImg = document.querySelector<HTMLImageElement>("#zoom-img");
-  const zoomDownload = document.querySelector<HTMLAnchorElement>("#zoom-download");
+  const zoomDownload =
+    document.querySelector<HTMLAnchorElement>("#zoom-download");
   if (zoom && zoomImg && zoomDownload) {
-    document.querySelectorAll<HTMLAnchorElement>("a[data-zoom]").forEach((link) => {
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-        zoomImg.src = link.href;
-        zoomImg.alt = link.querySelector("img")?.alt ?? "";
-        zoomDownload.href = link.dataset.download ?? link.href;
-        zoomDownload.download = link.dataset.filename ?? "";
-        document.documentElement.style.overflow = "hidden";
-        zoom.showModal();
+    document
+      .querySelectorAll<HTMLAnchorElement>("a[data-zoom]")
+      .forEach((link) => {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          zoomImg.src = link.href;
+          zoomImg.alt = link.querySelector("img")?.alt ?? "";
+          zoomDownload.href = link.dataset.download ?? link.href;
+          zoomDownload.download = link.dataset.filename ?? "";
+          document.documentElement.style.overflow = "hidden";
+          zoom.showModal();
+        });
       });
-    });
     // Any tap closes it except on the image itself, so pinch-zooming stays safe.
     zoom.addEventListener("click", (event) => {
-      if (event.target === zoom || (event.target as Element).closest("[data-zoom-close]")) zoom.close();
+      if (
+        event.target === zoom ||
+        (event.target as Element).closest("[data-zoom-close]")
+      )
+        zoom.close();
     });
     zoom.addEventListener("close", () => {
       zoomImg.removeAttribute("src");

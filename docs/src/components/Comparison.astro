@@ -186,7 +186,9 @@ const typicalAppLimits = [
       </h2>
       <p class="mx-auto mt-4 max-w-3xl text-lg text-balance text-fg-2">
         Other sleep and focus apps lock sounds and features behind paywalls.{" "}
-        <span class="sm:block">Blankie gives you everything free, forever.</span>
+        <span class="sm:block">
+          Blankie gives you everything free, forever.
+        </span>
       </p>
     </div>
 
@@ -209,9 +211,7 @@ const typicalAppLimits = [
               </div>
             </div>
             <div class="text-right">
-              <div class="text-4xl font-bold tracking-tight text-white">
-                $0
-              </div>
+              <div class="text-4xl font-bold tracking-tight text-white">$0</div>
               <div class="text-xs font-semibold tracking-wide text-accent-ink uppercase">
                 Forever
               </div>
@@ -228,22 +228,19 @@ const typicalAppLimits = [
           </p>
 
           <ul class="mt-8 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:gap-y-8">
-            {
-              
-              blankieIncluded.map((item) => (
-                <li class="flex items-start gap-3">
-                  <span class="mt-0.5 grid size-5.5 shrink-0 place-items-center rounded-full bg-success/10 text-success">
-                    <Check className="size-3.5" strokeWidth={2.5} />
-                  </span>
-                  <div>
-                    <div class="text-base font-semibold text-fg-1">
-                      {item.title}
-                    </div>
-                    <div class="mt-0.5 text-sm/snug text-fg-3">{item.sub}</div>
+            {blankieIncluded.map((item) => (
+              <li class="flex items-start gap-3">
+                <span class="mt-0.5 grid size-5.5 shrink-0 place-items-center rounded-full bg-success/10 text-success">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <div>
+                  <div class="text-base font-semibold text-fg-1">
+                    {item.title}
                   </div>
-                </li>
-              ))
-            }
+                  <div class="mt-0.5 text-sm/snug text-fg-3">{item.sub}</div>
+                </div>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
@@ -252,7 +249,9 @@ const typicalAppLimits = [
       <div class="flex flex-col justify-between rounded-3xl border border-white/8 bg-white/2 p-7 max-lg:order-first sm:p-9">
         <div>
           <div class="flex items-end justify-between gap-4">
-            <h3 class="min-w-0 text-3xl font-semibold tracking-tight text-white">Other apps</h3>
+            <h3 class="min-w-0 text-3xl font-semibold tracking-tight text-white">
+              Other apps
+            </h3>
             <div class="text-right">
               <div class="text-4xl font-bold tracking-tight whitespace-nowrap text-white">
                 $20–$120
@@ -271,64 +270,67 @@ const typicalAppLimits = [
             class="parody-row mx-auto mt-6 grid max-w-sm grid-cols-3 gap-x-4 gap-y-5"
             aria-label="Parody versions of other apps"
           >
-            {
-              
-              parodyApps.map((app, i) => (
-                <figure
-                  class="parody-app flex cursor-default flex-col items-center rounded-xl py-1 transition-opacity duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/60 [&.is-dim]:opacity-35"
-                  data-app={app.id}
-                  tabindex="0"
+            {parodyApps.map((app, i) => (
+              <figure
+                class="parody-app flex cursor-default flex-col items-center rounded-xl py-1 transition-opacity duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent-ink/60 [&.is-dim]:opacity-35"
+                data-app={app.id}
+                tabindex="0"
+              >
+                <span
+                  class:list={[
+                    "relative size-16 rounded-[22.37%] shadow-[0_6px_14px_rgba(0,0,0,0.5)]",
+                    i % 2 === 0 ? "-rotate-6" : "rotate-6",
+                  ]}
                 >
-                  <span
-                    class:list={[
-                      "relative size-16 rounded-[22.37%] shadow-[0_6px_14px_rgba(0,0,0,0.5)]",
-                      i % 2 === 0 ? "-rotate-6" : "rotate-6",
-                    ]}
-                  >
-                    <Image src={app.src} alt="" width={64} height={64} densities={[1, 2, 3]} class="size-full rounded-[22.37%]" />
-                    <span class="absolute inset-0 rounded-[22.37%] bg-linear-to-b from-white/20 via-white/0 to-black/10 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]" />
-                    <span class="absolute -top-2 -right-3 z-10 flex items-center -space-x-px">
-                      {app.badges.map((badge, j) => (
-                        <span
-                          style={`z-index: ${j + 1}`}
-                          class:list={[
-                            "relative inline-flex h-4.75 min-w-4.75 items-center justify-center rounded-full px-1.25 text-[10px]/none font-extrabold tracking-tight whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,0.45)] ring-2 ring-[#10152f]",
-                            badgeStyles[badge.kind],
-                          ]}
-                        >
-                          {badge.kind === "tracking" && <Eye className="size-2.75" strokeWidth={2.75} />}
-                          {badge.label}
-                        </span>
-                      ))}
-                    </span>
+                  <Image
+                    src={app.src}
+                    alt=""
+                    width={64}
+                    height={64}
+                    densities={[1, 2, 3]}
+                    class="size-full rounded-[22.37%]"
+                  />
+                  <span class="absolute inset-0 rounded-[22.37%] bg-linear-to-b from-white/20 via-white/0 to-black/10 shadow-[inset_0_0_0_0.5px_rgba(255,255,255,0.22)]" />
+                  <span class="absolute -top-2 -right-3 z-10 flex items-center -space-x-px">
+                    {app.badges.map((badge, j) => (
+                      <span
+                        style={`z-index: ${j + 1}`}
+                        class:list={[
+                          "relative inline-flex h-4.75 min-w-4.75 items-center justify-center rounded-full px-1.25 text-[10px]/none font-extrabold tracking-tight whitespace-nowrap shadow-[0_2px_6px_rgba(0,0,0,0.45)] ring-2 ring-[#10152f]",
+                          badgeStyles[badge.kind],
+                        ]}
+                      >
+                        {badge.kind === "tracking" && (
+                          <Eye className="size-2.75" strokeWidth={2.75} />
+                        )}
+                        {badge.label}
+                      </span>
+                    ))}
                   </span>
-                  <figcaption class="mt-2 text-center text-xs/tight text-balance text-fg-2">
-                    {app.name}
-                  </figcaption>
-                </figure>
-              ))
-            }
+                </span>
+                <figcaption class="mt-2 text-center text-xs/tight text-balance text-fg-2">
+                  {app.name}
+                </figcaption>
+              </figure>
+            ))}
           </div>
 
           <ul class="mt-6 space-y-3.5">
-            {
-              typicalAppLimits.map((limit) => (
-                <li
-                  class="parody-limit flex items-start gap-3 text-sm text-fg-2 transition-[opacity,color] duration-200 [&.is-dim]:opacity-30 [&.is-hit]:text-white"
-                  data-apps={limit.apps.join(" ")}
-                >
-                  <span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-destructive/15 text-destructive-foreground">
-                    <X className="size-3.5" strokeWidth={2.5} />
-                  </span>
-                  <span>{limit.text}</span>
-                </li>
-              ))
-            }
+            {typicalAppLimits.map((limit) => (
+              <li
+                class="parody-limit flex items-start gap-3 text-sm text-fg-2 transition-[opacity,color] duration-200 [&.is-dim]:opacity-30 [&.is-hit]:text-white"
+                data-apps={limit.apps.join(" ")}
+              >
+                <span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-destructive/15 text-destructive-foreground">
+                  <X className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>{limit.text}</span>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
     </div>
-
   </div>
 </section>
 
@@ -337,7 +339,9 @@ const typicalAppLimits = [
   const parodyApps = document.querySelectorAll<HTMLElement>(".parody-app");
   const parodyLimits = document.querySelectorAll<HTMLElement>(".parody-limit");
   const showParody = (id: string | null) => {
-    parodyApps.forEach((el) => { el.classList.toggle("is-dim", !!id && el.dataset.app !== id); });
+    parodyApps.forEach((el) => {
+      el.classList.toggle("is-dim", !!id && el.dataset.app !== id);
+    });
     parodyLimits.forEach((el) => {
       const hit = !!id && (el.dataset.apps ?? "").split(" ").includes(id);
       el.classList.toggle("is-hit", hit);
@@ -354,7 +358,8 @@ const typicalAppLimits = [
   let tapped: string | null = null;
   parodyApps.forEach((el) => {
     el.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse" && !fromTouch(e)) showParody(el.dataset.app ?? null);
+      if (e.pointerType === "mouse" && !fromTouch(e))
+        showParody(el.dataset.app ?? null);
     });
     el.addEventListener("pointerleave", (e) => {
       if (e.pointerType === "mouse" && !fromTouch(e)) showParody(null);

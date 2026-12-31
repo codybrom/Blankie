@@ -105,29 +105,29 @@ const markdownUrl = noindex
         imageAlt: socialAlt,
       }}
     />
-    {
-      markdownUrl && (
-        <link rel="alternate" type="text/markdown" href={markdownUrl} />
-      )
-    }
+    {markdownUrl && (
+      <link rel="alternate" type="text/markdown" href={markdownUrl} />
+    )}
     <link rel="ard" href="/.well-known/ard.json" />
   </head>
   <body class="overflow-x-hidden bg-navy-deep pt-(--banner-h) text-base">
     <!-- For agents that read the HTML. Hidden on screen and from screen readers. -->
     <div class="sr-only" aria-hidden="true">
-      For an index of every page on this site, see <a
-        href="/llms.txt"
-        tabindex="-1">llms.txt</a
-      >.{
-        markdownUrl && (
-          <>
-            {" "}
-            This page is also available as <a href={markdownUrl} tabindex="-1">
-              Markdown
-            </a>.
-          </>
-        )
-      }
+      For an index of every page on this site, see{" "}
+      <a href="/llms.txt" tabindex="-1">
+        llms.txt
+      </a>
+      .
+      {markdownUrl && (
+        <>
+          {" "}
+          This page is also available as{" "}
+          <a href={markdownUrl} tabindex="-1">
+            Markdown
+          </a>
+          .
+        </>
+      )}
     </div>
     <SaleBanner />
     <Nav />
