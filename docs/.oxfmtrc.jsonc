@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "sortTailwindcss": {
+    "stylesheet": "./src/styles/global.css",
+    "functions": ["cn", "clsx", "cva"]
+  },
+  "overrides": [
+    {
+      "files": ["*.jsonc"],
+      "options": { "trailingComma": "none" }
+    }
+  ],
+  "ignorePatterns": [
+    "dist",
+    ".astro",
+    ".wrangler",
+    ".vercel",
+    "public",
+    "**/*.min.js",
+    "**/*.md",
+    "**/*.svg",
+    "**/*.yml",
+    // blankifi writes sounds.json with JSONEncoder. Formatting it here would undo that.
+    "**/sounds.json"
+  ]
+}

@@ -3,7 +3,7 @@
     "DavidAnson.vscode-markdownlint",
     "streetsidesoftware.code-spell-checker",
     "astro-build.astro-vscode",
-    "biomejs.biome"
+    "oxc.oxc-vscode"
   ],
   "unwantedRecommendations": [
     "esbenp.prettier-vscode",

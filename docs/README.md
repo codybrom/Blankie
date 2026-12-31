@@ -77,9 +77,9 @@ If you prefer developing without Docker, open a terminal inside the `docs` direc
 Before opening a pull request, run the same checks CI expects:
 
 - `npm run check` - Astro and TypeScript type checking
-- `npm run lint` - Biome lint and format check (`npm run lint:fix` applies safe fixes)
+- `npm run lint` - Oxlint and an Oxfmt format check (`npm run lint:fix` applies safe fixes)
 - `npm run test` - Vitest unit tests
-- `npm run format` - Biome formatting
+- `npm run format` - Oxfmt formatting
 
 ## Deployment
 

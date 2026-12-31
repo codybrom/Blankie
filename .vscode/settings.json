@@ -1,42 +1,36 @@
 {
-  "biome.lsp.bin": {
-    "darwin-arm64": "docs/node_modules/@biomejs/cli-darwin-arm64/biome",
-    "darwin-x64": "docs/node_modules/@biomejs/cli-darwin-x64/biome",
-    "linux-arm64": "docs/node_modules/@biomejs/cli-linux-arm64/biome",
-    "linux-x64": "docs/node_modules/@biomejs/cli-linux-x64/biome",
-    "win32-x64": "docs/node_modules/@biomejs/cli-win32-x64/biome.exe"
-  },
-  "biome.configurationPath": "docs/biome.jsonc",
+  "oxc.path.oxlint": "docs/node_modules/.bin/oxlint",
+  "oxc.path.oxfmt": "docs/node_modules/.bin/oxfmt",
   "[javascript]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[javascriptreact]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[typescript]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[typescriptreact]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[json]": {
-    "editor.defaultFormatter": "biomejs.biome",
-    "editor.formatOnSave": true
+    "editor.defaultFormatter": "oxc.oxc-vscode",
+    "editor.formatOnSave": false
   },
   "[jsonc]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[astro]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[css]": {
-    "editor.defaultFormatter": "biomejs.biome",
+    "editor.defaultFormatter": "oxc.oxc-vscode",
     "editor.formatOnSave": true
   },
   "[tailwindcss]": {
@@ -171,7 +165,7 @@
   ],
   "docker.lsp.experimental.vulnerabilityScanning": false,
   "files.associations": {
-    "*.css": "tailwindcss"
+    "*.css": "css"
   },
   "css.lint.unknownAtRules": "ignore",
   "tailwindCSS.experimental.configFile": {
@@ -182,7 +176,7 @@
   },
   "editor.codeActionsOnSave": {
     "source.fixAll": "always",
-    "source.fixAll.biome": "explicit"
+    "source.fixAll.oxc": "explicit"
   },
   "[swift]": {
     "editor.defaultFormatter": "swiftlang.swift-vscode",

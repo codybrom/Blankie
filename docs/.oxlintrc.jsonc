@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "jsx-a11y",
+    "import",
+    "vitest"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "eslint/no-unused-vars": "warn",
+    "react/exhaustive-deps": "warn",
+    "typescript/consistent-type-imports": [
+      "warn",
+      { "fixStyle": "inline-type-imports" }
+    ],
+    "typescript/no-explicit-any": "warn"
+  },
+  "ignorePatterns": ["dist", ".astro", ".wrangler", "public", "**/*.min.js"]
+}
