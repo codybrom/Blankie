@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - Unreleased
+
+### Fixed
+
+- Presets that include a long or large custom sound now import instead of failing with "Invalid .blankie file". Thanks to **msaario** for the report.
+
 ## [2.2.0] - 2026-12-15
 
 Blankie 2.2 adds Musical Kaleidoscopes, sounds made of more than 100 layers that each brighten and fade on their own, with a visual kaleidoscope you can touch. There's also a Library with tabs and search on iPhone, an equalizer for every sound and a new What's New page in Settings.
@@ -372,7 +378,8 @@ Blankie 2 brings Blankie to iPhone and iPad, adds CarPlay, and rebuilds the Mac 
 - Initial alpha release
 - TestFlight availability
 
-[Unreleased]: https://github.com/codybrom/blankie/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/codybrom/blankie/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/codybrom/blankie/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/codybrom/blankie/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/codybrom/blankie/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/codybrom/blankie/compare/v2.0.1...v2.0.2

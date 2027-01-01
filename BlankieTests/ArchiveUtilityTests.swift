@@ -5,7 +5,7 @@
 //  Created by Cody Bromley on 6/15/26.
 //
 //  ArchiveUtility round trips and its defenses against untrusted `.blankie` input
-//  (zip-slip, symlinks, entry-count limit).
+//  (zip-slip, symlinks, entry-count and size limits).
 //
 
 import Foundation
@@ -76,6 +76,50 @@ import ZIPFoundation
     try ArchiveUtility.extract(from: zip, to: dest)
 
     #expect(FileManager.default.fileExists(atPath: dest.appendingPathComponent("real.txt").path))
+  }
+
+  /// A preset exported with the largest sound Blankie keeps unconverted imports again (#177).
+  @MainActor @Test func largestRawImportSoundRoundTrips() throws {
+    let root = TestSupport.makeTempDir()
+    defer { try? FileManager.default.removeItem(at: root) }
+
+    let source = root.appendingPathComponent("src", isDirectory: true)
+    let sounds = source.appendingPathComponent("sounds", isDirectory: true)
+    try FileManager.default.createDirectory(at: sounds, withIntermediateDirectories: true)
+    let sound = sounds.appendingPathComponent("long.flac")
+    FileManager.default.createFile(atPath: sound.path, contents: nil)
+    let handle = try FileHandle(forWritingTo: sound)
+    try handle.truncate(atOffset: UInt64(CustomSoundManager.maxRawImportBytes))
+    try handle.close()
+
+    let zip = root.appendingPathComponent("out.blankie")
+    try ArchiveUtility.create(from: source, to: zip)
+
+    let dest = root.appendingPathComponent("dest", isDirectory: true)
+    try ArchiveUtility.extract(from: zip, to: dest)
+
+    let extracted = try FileManager.default.attributesOfItem(
+      atPath: dest.appendingPathComponent("sounds/long.flac").path)
+    #expect((extracted[.size] as? Int64) == CustomSoundManager.maxRawImportBytes)
+  }
+
+  /// A small archive that inflates to far more than its own size throws `limitExceeded`.
+  @Test func zipBombThrows() throws {
+    let outer = TestSupport.makeTempDir()
+    defer { try? FileManager.default.removeItem(at: outer) }
+
+    let zip = outer.appendingPathComponent("bomb.zip")
+    let size: Int64 = 256 << 20
+    let archive = try Archive(url: zip, accessMode: .create)
+    try archive.addEntry(
+      with: "sounds/bomb.flac", type: .file, uncompressedSize: size,
+      compressionMethod: .deflate
+    ) { position, chunk in Data(count: Int(min(Int64(chunk), size - position))) }
+
+    let dest = outer.appendingPathComponent("extract", isDirectory: true)
+    #expect(throws: ArchiveUtility.ArchiveError.self) {
+      try ArchiveUtility.extract(from: zip, to: dest)
+    }
   }
 
   /// More than `maxEntryCount` (512) entries throws `limitExceeded`.

@@ -16,18 +16,21 @@ nonisolated struct ArchiveUtility {
     case limitExceeded
   }
 
-  // Caps for untrusted .blankie archives, far above any real preset
-  // (a manifest, artwork, and a few sounds capped at 50 MB each).
+  // Caps for untrusted .blankie archives. Custom sounds have no size limit, so output
+  // is capped relative to the archive's size on disk: exports store entries
+  // uncompressed and stay near 1x, while a zip bomb inflates far past it.
   private static let maxEntryCount = 512
-  // 512 MiB in all (8 sounds at 50 MB plus artwork)
-  private static let maxTotalUncompressedBytes: Int64 = 512 << 20
-  // 64 MiB per entry (clears a 50 MB sound)
-  private static let maxEntryUncompressedBytes: Int64 = 64 << 20
+  private static let maxExpansionRatio: Int64 = 10
+  // Room for small, compressible archives (a manifest and artwork).
+  private static let minOutputAllowance: Int64 = 64 << 20
 
   static func extract(from archiveURL: URL, to destinationURL: URL) throws {
     try FileManager.default.createDirectory(at: destinationURL, withIntermediateDirectories: true)
 
     let archive = try Archive(url: archiveURL, accessMode: .read)
+    let archiveBytes =
+      (try FileManager.default.attributesOfItem(atPath: archiveURL.path)[.size] as? Int64) ?? 0
+    let maxOutputBytes = max(archiveBytes * maxExpansionRatio, minOutputAllowance)
 
     // .blankie archives are untrusted shared input. Resolve each entry path and
     // confirm it stays inside the extraction directory so a crafted entry like
@@ -65,13 +68,9 @@ nonisolated struct ArchiveUtility {
         FileManager.default.createFile(atPath: path.path, contents: nil)
         let handle = try FileHandle(forWritingTo: path)
         defer { try? handle.close() }
-        var entryBytes: Int64 = 0
         _ = try archive.extract(entry) { data in
-          entryBytes += Int64(data.count)
           totalBytes += Int64(data.count)
-          guard entryBytes <= maxEntryUncompressedBytes,
-            totalBytes <= maxTotalUncompressedBytes
-          else {
+          guard totalBytes <= maxOutputBytes else {
             throw ArchiveError.limitExceeded
           }
           try handle.write(contentsOf: data)
