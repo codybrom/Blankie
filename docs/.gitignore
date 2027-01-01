@@ -12,6 +12,7 @@ public/*
 !public/images/
 !public/robots.txt
 !public/favicon.ico
+!public/apple-touch-icon.png
 !public/llms.txt
 !public/.well-known/
 !public/_headers

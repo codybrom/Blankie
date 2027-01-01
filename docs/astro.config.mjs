@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
 import react from "@astrojs/react";
 import markdownPages from "./src/integrations/markdown-pages.ts";
+import socialImages from "./src/integrations/social-images.ts";
 
 /**
  * A guide's `updated` date, or undefined for other pages.
@@ -36,6 +37,7 @@ export default defineConfig({
     }),
     react(),
     markdownPages(),
+    socialImages(),
   ],
   site: "https://blankie.rest",
   output: "static",
